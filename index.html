@@ -3,7 +3,14 @@
 <html lang="pt-BR" class="dark h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#090d16">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="MindHub">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icons/icon-192.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <title>MindHub - Gestão Pessoal & Produtividade</title>
 
     <!-- Tailwind CSS CDN -->
@@ -118,6 +125,10 @@
             </div>
 
             <div class="flex items-center gap-2.5">
+                <button id="pwa-install-button" onclick="installMindHub()" hidden title="Instalar MindHub" aria-label="Instalar MindHub" class="border border-brand-500/50 text-brand-400 hover:bg-brand-500/10 px-3 py-2 rounded-lg text-xs transition items-center gap-2">
+                    <i class="fa-solid fa-download"></i>
+                    <span class="hidden sm:inline">Instalar</span>
+                </button>
                 <button id="theme-toggle" onclick="toggleTheme()" aria-label="Alternar tema" aria-pressed="false" class="border border-dark-border text-gray-300 hover:text-white px-3 py-2 rounded-lg text-xs transition flex items-center gap-2">
                     <i id="theme-toggle-icon" class="fa-solid fa-sun"></i>
                     <span id="theme-toggle-label">Modo Claro</span>
@@ -581,5 +592,6 @@
     <script src="js/modules/modal.js"></script>
     <script src="js/app.js"></script>
     <script src="js/theme.js"></script>
+    <script src="js/pwa.js"></script>
 </body>
 </html>
