@@ -1,68 +1,34 @@
 // js/state.js
 const STORAGE_KEY = 'mindhub_gui_data_v2';
 
+function stateLocalDateKey(date = new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+function stateWeekDateKey(dayIndex, referenceDate = new Date()) {
+    const monday = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7) + dayIndex);
+    return stateLocalDateKey(monday);
+}
+
 const defaultState = {
-    tasks: [
-        { id: '1', title: 'Revisar relatório trimestral', priority: 'Alta', status: 'In Progress', category: 'Trabalho', dueDate: '2026-10-10' },
-        { id: '2', title: 'Treino de cardio 30min', priority: 'Média', status: 'Done', category: 'Saúde', dueDate: '2026-10-08' },
-        { id: '3', title: 'Comprar livros de produtividade', priority: 'Baixa', status: 'To Do', category: 'Pessoal', dueDate: '2026-10-15' }
-    ],
-    finances: [
-        { id: '1', title: 'Salário Mensal', amount: 4500, type: 'income', category: 'Salário', date: '2026-10-01' },
-        { id: '2', title: 'Aluguel & Condomínio', amount: 1400, type: 'expense', category: 'Moradia', date: '2026-10-02' },
-        { id: '3', title: 'Feira Semanal', amount: 320, type: 'expense', category: 'Alimentação', date: '2026-10-05' }
-    ],
-    habits: [
-        { id: '1', title: 'Beber 2L de água', category: 'Saúde', streak: 7, completedDays: [0, 1, 2, 3] },
-        { id: '2', title: 'Ler 20 páginas', category: 'Estudo', streak: 4, completedDays: [0, 2, 3] },
-        { id: '3', title: 'Meditar 10min', category: 'Bem-estar', streak: 5, completedDays: [1, 3] }
-    ],
-    notes: [
-        { id: '1', title: 'Ideias de Projeto 2026', content: 'Criar uma plataforma de cursos com interface dark mode moderna.', tags: ['ideias', 'dev'], favorite: true, date: '2026-10-06' },
-        { id: '2', title: 'Checklist da Viagem', content: 'Passaporte, carregadores, fone de ouvido, protetor solar.', tags: ['pessoal'], favorite: false, date: '2026-10-07' }
-    ],
+    tasks: [],
+    finances: [],
+    habits: [],
+    notes: [],
     pomodoro: {
-        focusMinutesToday: 75,
-        sessionsToday: 3,
+        focusMinutesToday: 0,
+        sessionsToday: 0,
+        statsDate: stateLocalDateKey(),
         mode: 'focus',
         timeLeft: 25 * 60,
-        isRunning: false
+        isRunning: false,
+        endAt: null
     },
-    wishlist: [
-        { 
-            id: '1', 
-            title: 'MacBook Pro M3', 
-            targetAmount: 12000, 
-            savedAmount: 8500, 
-            category: 'Tecnologia', 
-            priority: 'Alta', 
-            conquered: false, 
-            url: 'https://apple.com', 
-            notes: 'Para acelerar os projetos de programação e design.' 
-        },
-        { 
-            id: '2', 
-            title: 'Viagem para o Japão', 
-            targetAmount: 18000, 
-            savedAmount: 6200, 
-            category: 'Viagens', 
-            priority: 'Alta', 
-            conquered: false, 
-            url: '', 
-            notes: 'Roteiro Tóquio, Kyoto e Osaka durante a primavera.' 
-        },
-        { 
-            id: '3', 
-            title: 'Cadeira Ergonômica Herman Miller', 
-            targetAmount: 4500, 
-            savedAmount: 4500, 
-            category: 'Casa', 
-            priority: 'Média', 
-            conquered: true, 
-            url: '', 
-            notes: 'Investimento na saúde da coluna para o home office.' 
-        }
-    ]
+    wishlist: []
 };
 
 let state = loadState();
@@ -76,51 +42,72 @@ function loadState() {
         const parsed = JSON.parse(saved);
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return cloneDefaults();
 
-        // Migração aditiva: preserva os dados existentes e completa campos ausentes.
         const migrated = { ...cloneDefaults(), ...parsed };
         ['tasks', 'finances', 'habits', 'notes', 'wishlist'].forEach((key) => {
             if (!Array.isArray(migrated[key])) migrated[key] = cloneDefaults()[key];
         });
+
+        const parsedPomodoro = parsed.pomodoro && typeof parsed.pomodoro === 'object' ? parsed.pomodoro : {};
         migrated.pomodoro = {
             ...cloneDefaults().pomodoro,
-            ...(parsed.pomodoro && typeof parsed.pomodoro === 'object' ? parsed.pomodoro : {}),
-            endAt: Number.isFinite(Number(parsed.pomodoro?.endAt)) ? Number(parsed.pomodoro.endAt) : null
+            ...parsedPomodoro,
+            endAt: Number.isFinite(Number(parsedPomodoro.endAt)) ? Number(parsedPomodoro.endAt) : null,
+            focusMinutesToday: Math.max(0, Number(parsedPomodoro.focusMinutesToday) || 0),
+            sessionsToday: Math.max(0, Number(parsedPomodoro.sessionsToday) || 0),
+            statsDate: /^\d{4}-\d{2}-\d{2}$/.test(parsedPomodoro.statsDate || '')
+                ? parsedPomodoro.statsDate
+                : stateLocalDateKey()
         };
 
         migrated.tasks = migrated.tasks.map((item) => ({
             ...item,
             id: String(item.id ?? Date.now()),
             title: String(item.title ?? ''),
-            priority: item.priority || 'Média',
-            status: item.status || 'To Do',
-            category: item.category || 'Geral',
-            dueDate: item.dueDate || ''
+            priority: ['Alta', 'Média', 'Baixa'].includes(item.priority) ? item.priority : 'Média',
+            status: ['To Do', 'In Progress', 'Done'].includes(item.status) ? item.status : 'To Do',
+            category: String(item.category || 'Geral'),
+            dueDate: String(item.dueDate || '')
         }));
+
         migrated.finances = migrated.finances.map((item) => ({
             ...item,
             id: String(item.id ?? Date.now()),
             title: String(item.title ?? ''),
-            amount: Number.isFinite(Number(item.amount)) ? Number(item.amount) : 0,
+            amount: Number.isFinite(Number(item.amount)) ? Math.max(0, Number(item.amount)) : 0,
             type: item.type === 'income' ? 'income' : 'expense',
-            category: item.category || 'Outros',
-            date: item.date || ''
+            category: String(item.category || 'Outros'),
+            date: /^\d{4}-\d{2}-\d{2}$/.test(item.date || '') ? item.date : ''
         }));
-        migrated.habits = migrated.habits.map((item) => ({
-            ...item,
-            id: String(item.id ?? Date.now()),
-            title: String(item.title ?? ''),
-            category: item.category || 'Geral',
-            completedDays: Array.isArray(item.completedDays) ? item.completedDays.filter(day => Number.isInteger(day) && day >= 0 && day <= 6) : [],
-            streak: Math.max(0, Number(item.streak) || 0)
-        }));
+
+        migrated.habits = migrated.habits.map((item) => {
+            const legacyDays = Array.isArray(item.completedDays)
+                ? item.completedDays.filter(day => Number.isInteger(day) && day >= 0 && day <= 6)
+                : [];
+            const completedDates = Array.isArray(item.completedDates)
+                ? item.completedDates.filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date))
+                : legacyDays.map(day => stateWeekDateKey(day));
+            return {
+                ...item,
+                id: String(item.id ?? Date.now()),
+                title: String(item.title ?? ''),
+                category: String(item.category || 'Geral'),
+                completedDates: [...new Set(completedDates)].sort(),
+                // Keep the legacy field for compatibility with older app versions.
+                completedDays: legacyDays,
+                streak: Math.max(0, Number(item.streak) || 0)
+            };
+        });
+
         migrated.notes = migrated.notes.map((item) => ({
             ...item,
             id: String(item.id ?? Date.now()),
             title: String(item.title ?? ''),
             content: String(item.content ?? ''),
             tags: Array.isArray(item.tags) ? item.tags.map(String) : [],
-            favorite: Boolean(item.favorite)
+            favorite: Boolean(item.favorite),
+            date: String(item.date || '')
         }));
+
         migrated.wishlist = migrated.wishlist.map((item) => ({
             ...item,
             id: String(item.id ?? Date.now()),
@@ -142,12 +129,18 @@ function loadState() {
 }
 
 function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (error) {
+        console.error('Não foi possível salvar os dados do MindHub:', error);
+        alert('Não foi possível salvar os dados. Verifique o espaço disponível no navegador.');
+        return;
+    }
     refreshUI();
 }
 
 function resetDataModal() {
-    if (confirm("Tem certeza que deseja resetar todos os dados para o padrão?")) {
+    if (confirm('Tem certeza que deseja resetar todos os dados para o padrão?')) {
         state = JSON.parse(JSON.stringify(defaultState));
         saveState();
     }
