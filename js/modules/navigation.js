@@ -4,7 +4,7 @@ let currentTab = 'dashboard';
 function switchTab(tab) {
     currentTab = tab;
 
-    ['dashboard', 'tasks', 'finances', 'habits', 'notes', 'pomodoro', 'wishlist'].forEach(v => {
+    ['dashboard', 'tasks', 'finances', 'habits', 'notes', 'pomodoro', 'wishlist', 'garage'].forEach(v => {
         const targetView = document.getElementById(`view-${v}`);
         if (targetView) targetView.classList.add('hidden');
         
@@ -37,7 +37,8 @@ function switchTab(tab) {
         habits: ['fa-fire text-accent-amber', 'Rastreador de Hábitos'],
         notes: ['fa-note-sticky text-brand-400', 'Notas & Ideias'],
         pomodoro: ['fa-stopwatch text-accent-purple', 'Timer Pomodoro'],
-        wishlist: ['fa-wand-magic-sparkles text-accent-pink', 'Lista de Desejos']
+        wishlist: ['fa-wand-magic-sparkles text-accent-pink', 'Lista de Desejos'],
+        garage: ['fa-car-side text-accent-cyan', 'Minha Garagem']
     };
     const [iconClass, label] = titleMap[tab];
     document.getElementById('page-title').innerHTML = `<i class="fa-solid ${iconClass}"></i><span>${label}</span>`;
