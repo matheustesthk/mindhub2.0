@@ -80,13 +80,14 @@ body {
 
 html.light {
     color-scheme: light;
-    --app-bg: #f3f6fb;
-    --surface: rgba(255, 255, 255, 0.9);
-    --surface-solid: #ffffff;
-    --surface-muted: #eaf0f7;
-    --border-color: #d8e1ec;
-    --text-primary: #172033;
-    --text-secondary: #526176;
+    --app-bg: #F4F5F7;
+    --surface: #FFFFFF;
+    --surface-solid: #FFFFFF;
+    --surface-muted: #F8FAFC;
+    --border-color: #E2E8F0;
+    --text-primary: #1E293B;
+    --text-secondary: #64748B;
+    --field-border: #CBD5E1;
 }
 
 body { background-color: var(--app-bg); color: var(--text-primary); }
@@ -98,17 +99,82 @@ body { background-color: var(--app-bg); color: var(--text-primary); }
 .text-white { color: var(--text-primary); }
 .text-gray-300, .text-gray-400, .text-gray-500 { color: var(--text-secondary); }
 
-html.light body { background-color: var(--app-bg); color: var(--text-primary); }
-html.light .glass-card { box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05); }
-html.light .bg-dark-hover { background-color: #e8eef6 !important; }
-html.light .text-gray-200 { color: #334155; }
-html.light .text-gray-300, html.light .text-gray-400, html.light .text-gray-500 { color: #526176; }
-html.light .text-white { color: #172033; }
-html.light [class~="hover:text-white"]:hover { color: #172033; }
-html.light input, html.light select, html.light textarea { color: #172033; }
-html.light input::placeholder, html.light textarea::placeholder { color: #718096; }
+html.light body {
+    background-color: var(--app-bg);
+    color: var(--text-primary);
+}
+
+/* Clean white surfaces with subtle depth. */
+html.light .glass-card,
+html.light #sidebar {
+    background-color: #FFFFFF;
+    border-color: #E2E8F0;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.045), 0 10px 24px rgba(15, 23, 42, 0.035);
+}
+
+html.light #sidebar {
+    box-shadow: 2px 0 12px rgba(15, 23, 42, 0.035);
+}
+
+html.light .glass-card-hover:hover {
+    border-color: #CBD5E1;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09);
+}
+
+html.light .bg-dark-hover { background-color: #EEF2F6 !important; }
+
+/* Comfortable graphite typography; vivid accent utility colors remain untouched. */
+html.light .text-gray-200 { color: #475569; }
+html.light .text-gray-300,
+html.light .text-gray-400,
+html.light .text-gray-500 { color: #64748B; }
+html.light .text-white { color: #1E293B; }
+html.light [class~="hover:text-white"]:hover { color: #1E293B; }
+
+/* Keep white foregrounds on saturated action/status surfaces. */
+html.light button.text-white,
+html.light .bg-brand-600.text-white,
+html.light .bg-brand-500.text-white,
+html.light .bg-green-500.text-white,
+html.light .bg-green-600.text-white,
+html.light .bg-red-500.text-white,
+html.light .bg-red-600.text-white,
+html.light .bg-rose-500.text-white,
+html.light .bg-rose-600.text-white,
+html.light .bg-emerald-500.text-white,
+html.light .bg-emerald-600.text-white,
+html.light .bg-gradient-to-r.text-white {
+    color: #FFFFFF;
+}
+
+/* Form controls: white / ice backgrounds, clear borders and dark text. */
+html.light input,
+html.light select,
+html.light textarea {
+    color: #1E293B;
+    background-color: #FFFFFF;
+    border-color: #CBD5E1;
+}
+
+html.light input::placeholder,
+html.light textarea::placeholder {
+    color: #64748B;
+    opacity: 1;
+}
+
+html.light input:focus,
+html.light select:focus,
+html.light textarea:focus {
+    border-color: #6366F1;
+    outline-color: #6366F1;
+}
+
 html.light input[type="date"] { color-scheme: light; }
-html.light .nav-item-active { color: #15803d !important; }
-html.light .custom-checkbox { background-color: #fff; border-color: #94a3b8; }
-html.light ::-webkit-scrollbar-track { background: #eaf0f7; }
-html.light ::-webkit-scrollbar-thumb { background: #c1ccda; }
+html.light option { color: #1E293B; background-color: #FFFFFF; }
+
+/* Preserve the original vivid green active-state accent. */
+html.light .nav-item-active { color: #4ade80 !important; }
+html.light .custom-checkbox { background-color: #FFFFFF; border-color: #94A3B8; }
+html.light ::-webkit-scrollbar-track { background: #F8FAFC; }
+html.light ::-webkit-scrollbar-thumb { background: #CBD5E1; }
+html.light ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
