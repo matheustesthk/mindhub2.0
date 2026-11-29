@@ -51,7 +51,7 @@ function loadState() {
         migrated.pomodoro = {
             ...cloneDefaults().pomodoro,
             ...parsedPomodoro,
-            endAt: Number.isFinite(Number(parsedPomodoro.endAt)) ? Number(parsedPomodoro.endAt) : null,
+            endAt: parsedPomodoro.endAt !== null && parsedPomodoro.endAt !== undefined && Number.isFinite(Number(parsedPomodoro.endAt)) ? Number(parsedPomodoro.endAt) : null,
             focusMinutesToday: Math.max(0, Number(parsedPomodoro.focusMinutesToday) || 0),
             sessionsToday: Math.max(0, Number(parsedPomodoro.sessionsToday) || 0),
             statsDate: /^\d{4}-\d{2}-\d{2}$/.test(parsedPomodoro.statsDate || '')
