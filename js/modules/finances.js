@@ -2,7 +2,7 @@
 let finChartInstance = null;
 
 function renderFinances() {
-    const currentMonth = new Date().toISOString().slice(0, 7);
+    const currentMonth = getLocalMonthKey();
     const monthFinances = state.finances.filter(f => String(f.date || '').slice(0, 7) === currentMonth);
     const inc = monthFinances.filter(f => f.type === 'income').reduce((a, b) => a + Number(b.amount || 0), 0);
     const exp = monthFinances.filter(f => f.type === 'expense').reduce((a, b) => a + Number(b.amount || 0), 0);
