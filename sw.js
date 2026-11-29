@@ -1,7 +1,9 @@
-const CACHE_NAME = 'mindhub-shell-v1';
+const CACHE_NAME = 'mindhub-shell-v2';
 const APP_SHELL = [
   './',
   './index.html',
+  './garagem/index.html',
+  './garagem/sw.js',
   './css/custom.css',
   './js/config.js',
   './js/state.js',

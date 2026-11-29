@@ -89,6 +89,10 @@
                     <span class="flex-1">Lista de Desejos</span>
                     <span id="wishlist-badge-count" class="bg-accent-pink/20 text-accent-pink text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
                 </button>
+                <button onclick="switchTab('garage')" id="nav-garage" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-400 hover:text-white hover:bg-dark-hover transition text-left">
+                    <i class="fa-solid fa-car-side w-5 text-center text-accent-cyan"></i>
+                    <span>Minha Garagem</span>
+                </button>
             </nav>
         </div>
 
@@ -525,6 +529,18 @@
                 <div id="wishlist-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
             </section>
 
+            <!-- SECTION 8: MINHA GARAGEM (módulo isolado, dados independentes) -->
+            <section id="view-garage" class="hidden space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 glass-card p-4 rounded-2xl">
+                    <div>
+                        <h3 class="font-bold text-white text-sm flex items-center gap-2"><i class="fa-solid fa-car-side text-accent-cyan"></i> Minha Garagem</h3>
+                        <p class="text-xs text-gray-400 mt-1">Veículos, abastecimentos, manutenção e documentos em um espaço próprio.</p>
+                    </div>
+                    <span class="text-[10px] text-accent-cyan font-semibold bg-accent-cyan/10 border border-accent-cyan/20 rounded-full px-3 py-1">Dados independentes do MindHub</span>
+                </div>
+                <iframe id="garage-module-frame" title="Módulo Minha Garagem" src="./garagem/index.html" loading="lazy" class="w-full rounded-2xl border border-dark-border bg-[#0f172a]" style="height: calc(100vh - 230px); min-height: 720px;"></iframe>
+            </section>
+
         </main>
     </div>
 
@@ -557,6 +573,10 @@
         <button onclick="switchTab('wishlist')" id="mobile-nav-wishlist" class="flex flex-col items-center min-w-[52px] text-gray-400 gap-1">
             <i class="fa-solid fa-wand-magic-sparkles text-sm text-accent-pink"></i>
             <span class="text-[9px] font-semibold">Desejos</span>
+        </button>
+        <button onclick="switchTab('garage')" id="mobile-nav-garage" class="flex flex-col items-center min-w-[58px] text-gray-400 gap-1">
+            <i class="fa-solid fa-car-side text-sm text-accent-cyan"></i>
+            <span class="text-[9px] font-semibold">Garagem</span>
         </button>
     </nav>
 

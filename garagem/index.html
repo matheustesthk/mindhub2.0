@@ -1,0 +1,2850 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Minha Garagem — Gestão Neuro-Amigável</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            slate: {
+              850: '#151e32',
+              900: '#0f172a',
+              950: '#090d16',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar & smooth transitions for sensory comfort */
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    .tab-btn.active {
+      background-color: #1e293b;
+      color: #ffffff;
+      border-color: #38bdf8;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    .chip-active {
+      background-color: #0284c7 !important;
+      color: #ffffff !important;
+      border-color: #38bdf8 !important;
+      transform: scale(1.02);
+    }
+    .vehicle-btn-active {
+      background-color: #1e293b !important;
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+    }
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(16px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-enter {
+      animation: slideUpFade 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-900 text-slate-100 pb-24 md:pb-12 selection:bg-sky-500 selection:text-white">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
+          <!-- Garage / Key Icon -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V10z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 21V12h6v9" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white leading-tight">Minha Garagem</h1>
+          <p id="garage-subtitle" class="text-xs text-slate-400 hidden sm:block">Foco único, zero sobrecarga • 1 Carro &amp; 2 Motos</p>
+        </div>
+      </div>
+
+      <!-- Quick Utility Buttons -->
+      <div class="flex items-center gap-2">
+        <button onclick="openVehiclesModal()" title="Editar Veículos" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium text-slate-200 transition active:scale-95">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+          <span class="hidden sm:inline">Veículos</span>
+        </button>
+
+        <button onclick="openBackupModal()" title="Backup & Dados" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium text-slate-200 transition active:scale-95">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+          </svg>
+          <span class="hidden sm:inline">Backup</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-6">
+
+    <!-- 1. BANNER "PRÓXIMA AÇÃO ÚNICA" (MODO FOCO) -->
+    <section id="focus-banner" aria-label="Próxima Ação Única" class="rounded-2xl p-4 sm:p-5 border transition-all duration-300 shadow-lg">
+      <!-- Populated dynamically by JS -->
+    </section>
+
+    <!-- NAVIGATION TABS (ADHD-Friendly: Clear, High Contrast, Touch Targets) -->
+    <nav aria-label="Navegação Principal" class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-950/60 p-1.5 rounded-2xl border border-slate-800">
+      <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn active flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-transparent text-sm font-semibold text-slate-400 hover:text-slate-200 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+        </svg>
+        <span>Visão Geral</span>
+      </button>
+
+      <button onclick="switchTab('fuel')" id="tab-fuel" class="tab-btn flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-transparent text-sm font-semibold text-slate-400 hover:text-slate-200 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+        <span>Combustível</span>
+      </button>
+
+      <button onclick="switchTab('maintenance')" id="tab-maintenance" class="tab-btn flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-transparent text-sm font-semibold text-slate-400 hover:text-slate-200 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span>Manutenção</span>
+      </button>
+
+      <button onclick="switchTab('docs')" id="tab-docs" class="tab-btn flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-transparent text-sm font-semibold text-slate-400 hover:text-slate-200 transition relative">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        <span>Docs &amp; Multas</span>
+        <span id="docs-badge" class="hidden w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
+      </button>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: VISÃO GERAL (DASHBOARD)                                       -->
+    <!-- ===================================================================== -->
+    <section id="view-dashboard" class="space-y-6">
+      <!-- 3 Vehicle Cards -->
+      <div id="vehicle-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Discrete 12-Month Vertical Bar Chart (Histórico de 1 Ano) -->
+      <div id="annual-spend-chart-card" class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-5 shadow-md">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Comparative Monthly Spending Chart -->
+      <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-5 shadow-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <span class="w-2 h-5 rounded-full bg-sky-400 inline-block"></span>
+              Gastos da Garagem no Mês Atual
+            </h2>
+            <p class="text-xs text-slate-400">Comparativo simples (Combustível + Manutenção + Docs/Multas pagas)</p>
+          </div>
+          <div class="text-right">
+            <span class="text-xs text-slate-400 block">Total Geral no Mês</span>
+            <span id="dashboard-total-month" class="text-xl font-extrabold text-white">R$ 0,00</span>
+            <span id="dashboard-cnh-month-note" class="hidden text-[11px] text-sky-400 block mt-0.5"></span>
+          </div>
+        </div>
+
+        <div id="monthly-comparison-bars" class="space-y-4">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Caixinha de Desembolso Previsto (Expected Outflow Box) -->
+      <div id="expected-outflow-box" class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-5 shadow-md">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: COMBUSTÍVEL (ZERO-FRICTION INPUT)                             -->
+    <!-- ===================================================================== -->
+    <section id="view-fuel" class="hidden space-y-6">
+      <!-- Quick Form -->
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 shadow-lg">
+        <h2 class="text-lg font-bold text-white mb-1 flex items-center gap-2">
+          <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          Registrar Abastecimento Rápido
+        </h2>
+        <p class="text-xs text-slate-400 mb-5">Toque no veículo, preencha KM, Litros e Valor. A média é calculada sozinha.</p>
+
+        <form id="fuel-form" onsubmit="handleAddFuel(event)" class="space-y-4">
+          <!-- Visual Vehicle Selector -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">1. Qual veículo?</label>
+            <div id="fuel-vehicle-selector" class="grid grid-cols-3 gap-2.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Fuel Type Chips -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">2. Combustível</label>
+            <div class="flex flex-wrap gap-2" id="fuel-type-chips">
+              <button type="button" onclick="selectFuelType('Gasolina Comum', this)" class="fuel-chip chip-active px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm font-medium text-slate-300 transition">Gasolina Comum</button>
+              <button type="button" onclick="selectFuelType('Gasolina Aditivada', this)" class="fuel-chip px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm font-medium text-slate-300 transition">Aditivada</button>
+              <button type="button" onclick="selectFuelType('Etanol', this)" class="fuel-chip px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm font-medium text-slate-300 transition">Etanol</button>
+              <button type="button" onclick="selectFuelType('Diesel', this)" class="fuel-chip px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm font-medium text-slate-300 transition">Diesel</button>
+            </div>
+            <input type="hidden" id="fuel-type" value="Gasolina Comum" />
+          </div>
+
+          <!-- Short Inputs Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label for="fuel-km" class="block text-xs font-medium text-slate-300 mb-1">KM no Painel *</label>
+              <input type="text" inputmode="numeric" id="fuel-km" required placeholder="Ex: 45.200" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-semibold focus:outline-none focus:border-sky-400" />
+            </div>
+            <div>
+              <label for="fuel-liters" class="block text-xs font-medium text-slate-300 mb-1">Litros *</label>
+              <input type="number" id="fuel-liters" required min="0.1" step="0.01" placeholder="Ex: 12.5" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-semibold focus:outline-none focus:border-sky-400" />
+            </div>
+            <div>
+              <label for="fuel-total" class="block text-xs font-medium text-slate-300 mb-1">Valor Total (R$) *</label>
+              <input type="number" id="fuel-total" required min="1" step="0.01" placeholder="Ex: 75.00" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-semibold focus:outline-none focus:border-sky-400" />
+            </div>
+            <div>
+              <label for="fuel-date" class="block text-xs font-medium text-slate-300 mb-1">Data</label>
+              <input type="date" id="fuel-date" required class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 text-sm focus:outline-none focus:border-sky-400" />
+            </div>
+          </div>
+
+          <!-- Inline Smart KM Validation Banner (Non-intrusive confirmation without alert/confirm) -->
+          <div id="fuel-km-warning" class="hidden rounded-xl bg-amber-950/60 border border-amber-500/60 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-2.5 text-xs text-amber-100">
+              <span class="text-base leading-none">⚠️</span>
+              <p id="fuel-km-warning-text" class="leading-relaxed"></p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="dismissFuelWarning()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">Corrigir KM</button>
+              <button type="button" onclick="confirmFuelSaveAnyway()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">Salvar mesmo assim</button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-900/30 transition active:scale-95 flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            Salvar Abastecimento
+          </button>
+        </form>
+      </div>
+
+      <!-- Recent Fuel History Cards / Table -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-white">Últimos Abastecimentos</h3>
+            <span class="text-xs text-slate-400">Cálculo automático de km/L e R$/km</span>
+          </div>
+          <div id="fuel-view-toggle"></div>
+        </div>
+        <div id="fuel-history-list">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: MANUTENÇÃO (PREVENTIVA & CORRETIVA + PROGRESS BARS)           -->
+    <!-- ===================================================================== -->
+    <section id="view-maintenance" class="hidden space-y-6">
+      <!-- Quick Maintenance Form -->
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 shadow-lg">
+        <h2 class="text-lg font-bold text-white mb-1 flex items-center gap-2">
+          <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z" />
+          </svg>
+          Registrar Manutenção / Revisão
+        </h2>
+        <p class="text-xs text-slate-400 mb-5">Clique em um atalho abaixo para preencher o serviço e o prazo sugerido automaticamente.</p>
+
+        <form id="maint-form" onsubmit="handleAddMaintenance(event)" class="space-y-4">
+          <!-- Vehicle Selector -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">1. Veículo</label>
+            <div id="maint-vehicle-selector" class="grid grid-cols-3 gap-2.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Common Items Chips -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">2. Atalhos Rápidos (Toque para preencher)</label>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="applyMaintPreset('Troca de Óleo + Filtro', 3000, 'Preventiva')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-sky-300 transition">🛢️ Troca de Óleo</button>
+              <button type="button" onclick="applyMaintPreset('Kit Relação (Coroa/Pinhão/Corrente)', 15000, 'Preventiva')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-sky-300 transition">⚙️ Kit Relação</button>
+              <button type="button" onclick="applyMaintPreset('Pneus (Dianteiro/Traseiro)', 20000, 'Preventiva')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-sky-300 transition">🛞 Pneus</button>
+              <button type="button" onclick="applyMaintPreset('Pastilhas de Freio', 10000, 'Preventiva')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-sky-300 transition">🛑 Pastilhas de Freio</button>
+              <button type="button" onclick="applyMaintPreset('Correia Dentada / Tensor', 50000, 'Preventiva')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-sky-300 transition">⛓️ Correia Dentada</button>
+              <button type="button" onclick="applyMaintPreset('Revisão Geral & Filtros', 10000, 'Preventiva')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-sky-300 transition">🔧 Revisão Geral</button>
+            </div>
+          </div>
+
+          <!-- Service Name & Type -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label for="maint-item" class="block text-xs font-medium text-slate-300 mb-1">Descrição do Serviço *</label>
+              <input type="text" id="maint-item" required placeholder="Ex: Troca de Óleo Motul 5100" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-sky-400" />
+            </div>
+            <div>
+              <label for="maint-type" class="block text-xs font-medium text-slate-300 mb-1">Tipo</label>
+              <select id="maint-type" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-sky-400">
+                <option value="Preventiva">Preventiva (Agendada)</option>
+                <option value="Corretiva">Corretiva (Reparo)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- KM Done, Next KM, Cost, Date -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label for="maint-km" class="block text-xs font-medium text-slate-300 mb-1">KM Realizada *</label>
+              <input type="number" id="maint-km" required min="0" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-semibold focus:outline-none focus:border-sky-400" />
+            </div>
+            <div>
+              <label for="maint-next-km" class="block text-xs font-medium text-slate-300 mb-1">Próxima Troca (KM)</label>
+              <input type="number" id="maint-next-km" min="0" placeholder="Opcional" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sky-300 font-semibold focus:outline-none focus:border-sky-400" />
+            </div>
+            <div>
+              <label for="maint-cost" class="block text-xs font-medium text-slate-300 mb-1">Valor (R$) *</label>
+              <input type="number" id="maint-cost" required min="0" step="0.01" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-semibold focus:outline-none focus:border-sky-400" />
+            </div>
+            <div>
+              <label for="maint-date" class="block text-xs font-medium text-slate-300 mb-1">Data</label>
+              <input type="date" id="maint-date" required class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 text-sm focus:outline-none focus:border-sky-400" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-900/30 transition active:scale-95 flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            Salvar Manutenção
+          </button>
+        </form>
+      </div>
+
+      <!-- Active Maintenance Progress Bars / Table -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-white">Vida Útil &amp; Histórico de Manutenções</h3>
+          <div id="maint-view-toggle"></div>
+        </div>
+        <div id="maintenance-list">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 4: DOCUMENTAÇÃO ANUAL, CNH & MULTAS                              -->
+    <!-- ===================================================================== -->
+    <section id="view-docs" class="hidden space-y-6">
+
+      <!-- CNH Card -->
+      <div id="cnh-card-container" class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 shadow-md">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Two-Column Layout: Annual Docs & Traffic Fines -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- LEFT: DOCUMENTAÇÃO ANUAL (IPVA, Licenciamento, Seguro) -->
+        <div class="space-y-4">
+          <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5">
+            <h3 class="text-base font-bold text-white mb-1">Novo Documento Anual</h3>
+            <p class="text-xs text-slate-400 mb-4">Alerta automático quando faltar menos de 30 dias.</p>
+            <form onsubmit="handleAddDoc(event)" class="space-y-3">
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Veículo</label>
+                  <select id="doc-vehicle" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm">
+                    <!-- Populated by JS -->
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Documento</label>
+                  <select id="doc-type" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm">
+                    <option value="IPVA">IPVA</option>
+                    <option value="Licenciamento">Licenciamento Anual</option>
+                    <option value="Seguro">Seguro / Proteção</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Vencimento *</label>
+                  <input type="date" id="doc-due" required class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Valor (R$) <span class="text-slate-500">(opcional)</span></label>
+                  <input type="number" id="doc-value" min="0" step="0.01" placeholder="Ex: 450.00" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
+                </div>
+              </div>
+              <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none pt-0.5">
+                <input type="checkbox" id="doc-paid-now" class="w-4 h-4 rounded bg-slate-900 border-slate-600 text-emerald-500 focus:ring-0" />
+                <span>Já está pago (registrar pagamento hoje no gasto do mês)</span>
+              </label>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-sm transition active:scale-95">
+                + Adicionar Documento
+              </button>
+            </form>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-sm font-bold uppercase tracking-wider text-slate-400">Documentação Anual &amp; CNH</h4>
+              <div id="docs-view-toggle"></div>
+            </div>
+            <div id="docs-list">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: MULTAS (SNE / DESCONTO) -->
+        <div class="space-y-4">
+          <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5">
+            <h3 class="text-base font-bold text-white mb-1">Registrar Multa / Notificação</h3>
+            <p class="text-xs text-slate-400 mb-4">Controle prazos de desconto (20% ou 40% SNE) sem sustos.</p>
+            <form onsubmit="handleAddFine(event)" class="space-y-3">
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Veículo</label>
+                  <select id="fine-vehicle" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm">
+                    <!-- Populated by JS -->
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Valor Integral (R$) *</label>
+                  <input type="number" id="fine-value" required min="1" step="0.01" placeholder="Ex: 195.23" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Infração / Local *</label>
+                <input type="text" id="fine-desc" required placeholder="Ex: Radar Av. Fernando Corrêa" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Data Infração</label>
+                  <input type="date" id="fine-date" required class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Limite Desconto SNE *</label>
+                  <input type="date" id="fine-discount-due" required class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-amber-300 text-sm" />
+                </div>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold text-sm transition active:scale-95">
+                + Registrar Multa
+              </button>
+            </form>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-sm font-bold uppercase tracking-wider text-slate-400">Multas &amp; Pendências</h4>
+              <div id="fines-view-toggle"></div>
+            </div>
+            <div id="fines-list">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: QUICK "+ ATUALIZAR KM" (DIRECT FROM VEHICLE CARD)            -->
+  <!-- ===================================================================== -->
+  <div id="km-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="km-modal-title" class="text-lg font-bold text-white">Atualizar Hodômetro</h3>
+        <button onclick="closeModal('km-modal')" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+      <p id="km-modal-subtitle" class="text-xs text-slate-400">KM anterior: 0 km</p>
+      <form onsubmit="saveQuickKm(event)" class="space-y-4">
+        <input type="hidden" id="km-modal-vehicle-id" />
+        <div>
+          <label for="km-modal-input" class="block text-xs font-semibold uppercase text-slate-300 mb-1.5">Novo KM Atual</label>
+          <input type="number" id="km-modal-input" required min="0" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-sky-500/50 text-2xl font-extrabold text-white focus:outline-none focus:border-sky-400" />
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal('km-modal')" class="flex-1 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-sm">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm">Salvar KM</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: EDITAR VEÍCULOS & CNH                                        -->
+  <!-- ===================================================================== -->
+  <div id="vehicles-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4 my-8">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+        <h3 class="text-lg font-bold text-white">Configurar Garagem &amp; CNH</h3>
+        <button onclick="closeModal('vehicles-modal')" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+      <form id="edit-vehicles-form" onsubmit="saveVehiclesSettings(event)" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/60 border border-slate-700/80 rounded-xl p-3">
+          <div>
+            <span class="text-xs font-bold text-white block">Quantidade na Garagem</span>
+            <span id="modal-vehicles-count" class="text-[11px] text-slate-400">3 veículos cadastrados</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="addNewVehicleInModal('car')" class="px-2.5 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-300 text-xs font-bold transition">
+              + Carro
+            </button>
+            <button type="button" onclick="addNewVehicleInModal('moto')" class="px-2.5 py-1.5 rounded-lg bg-purple-600/20 hover:bg-purple-600/35 border border-purple-500/40 text-purple-300 text-xs font-bold transition">
+              + Moto
+            </button>
+          </div>
+        </div>
+
+        <div id="edit-vehicles-fields" class="space-y-3">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700 space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-sky-400">Minha CNH (Categorias A/B)</h4>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Validade da CNH</label>
+              <input type="date" id="edit-cnh-expiry" required class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Categoria</label>
+              <input type="text" id="edit-cnh-cat" value="AB" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Taxa Renov. (R$)</label>
+              <input type="number" id="edit-cnh-cost" min="0" step="0.01" placeholder="Opcional" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal('vehicles-modal')" class="flex-1 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-sm">Fechar</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm">Salvar Alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: BACKUP EXPORT / IMPORT (JSON) & RESET                        -->
+  <!-- ===================================================================== -->
+  <div id="backup-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+        <h3 class="text-lg font-bold text-white">Backup &amp; Sincronização Manual</h3>
+        <button onclick="closeModal('backup-modal')" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Seus dados ficam salvos automaticamente neste navegador. Use os botões abaixo para transferir sua garagem entre o celular e o computador.
+      </p>
+
+      <div class="space-y-2.5">
+        <button onclick="enableBrowserReminders()" class="w-full py-2.5 px-4 rounded-xl border border-sky-500/40 bg-sky-500/10 text-sky-300 font-semibold text-sm">🔔 Ativar Lembretes no Navegador</button>
+        <button onclick="exportBackupJSON()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          Exportar Backup (.JSON)
+        </button>
+
+        <label class="w-full py-3 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer transition">
+          <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Importar Backup (.JSON)</span>
+          <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+        </label>
+      </div>
+
+      <div class="pt-3 border-t border-slate-700 flex items-center justify-between">
+        <span class="text-xs text-slate-400">Começar do zero?</span>
+        <button id="reset-demo-btn" onclick="handleResetConfirm()" class="text-xs font-semibold text-red-400 hover:text-red-300 underline">
+          Limpar tudo (Zerar dados)
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- PRIMEIRO ACESSO: configuração simples, sem dados fictícios -->
+  <div id="welcome-screen" class="fixed inset-0 z-[70] hidden bg-slate-950/95 backdrop-blur-md overflow-y-auto p-4">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="w-full max-w-md rounded-3xl border border-slate-700 bg-slate-900 p-6 shadow-2xl space-y-5">
+        <div class="text-center">
+          <div class="mx-auto mb-3 w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-3xl">🚘</div>
+          <p class="text-xs uppercase tracking-widest font-bold text-sky-400">Sua garagem, no seu ritmo</p>
+          <h2 class="text-2xl font-extrabold text-white mt-1">Vamos começar?</h2>
+          <p class="text-sm text-slate-400 mt-2">Em cerca de 30 segundos, registre seu veículo principal. Você pode completar o restante depois.</p>
+        </div>
+        <form id="welcome-form" onsubmit="finishOnboarding(event)" class="space-y-3">
+          <div>
+            <label for="welcome-type" class="block text-xs font-semibold text-slate-300 mb-1">Tipo de veículo</label>
+            <select id="welcome-type" required class="w-full rounded-xl bg-slate-800 border border-slate-700 p-3 text-white"><option value="car">Carro</option><option value="moto">Moto</option></select>
+          </div>
+          <div>
+            <label for="welcome-name" class="block text-xs font-semibold text-slate-300 mb-1">Nome / modelo</label>
+            <input id="welcome-name" required maxlength="60" placeholder="Ex.: Honda Civic 2020" class="w-full rounded-xl bg-slate-800 border border-slate-700 p-3 text-white" />
+          </div>
+          <div>
+            <label for="welcome-km" class="block text-xs font-semibold text-slate-300 mb-1">Quilometragem atual (KM)</label>
+            <input id="welcome-km" required inputmode="numeric" placeholder="Ex.: 45.200" class="w-full rounded-xl bg-slate-800 border border-slate-700 p-3 text-white" />
+          </div>
+          <div class="rounded-xl bg-slate-800/70 border border-slate-700 p-3 space-y-2">
+            <p class="text-xs font-semibold text-slate-300">Última troca de óleo <span class="text-slate-500">(opcional)</span></p>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="welcome-oil-date" type="date" aria-label="Data da última troca de óleo" class="min-w-0 rounded-lg bg-slate-900 border border-slate-700 p-2 text-sm text-white" />
+              <input id="welcome-oil-km" inputmode="numeric" placeholder="KM da troca" aria-label="KM da última troca de óleo" class="min-w-0 rounded-lg bg-slate-900 border border-slate-700 p-2 text-sm text-white" />
+            </div>
+            <label class="flex items-center gap-2 text-xs text-slate-400"><input id="welcome-oil-unknown" type="checkbox" checked /> Não lembro agora — criar lembrete preventivo em 5.000 km</label>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold">Começar minha garagem</button>
+        </form>
+        <button onclick="loadDemoData()" class="w-full py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-sm">Explorar com dados de exemplo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ação rápida mobile-first -->
+  <div id="quick-fab-menu" class="hidden fixed bottom-24 right-4 z-40 w-64 rounded-2xl border border-slate-700 bg-slate-900 p-2 shadow-2xl space-y-2">
+    <button onclick="quickAction('fuel')" class="w-full text-left p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold">⛽ Abastecer</button>
+    <button onclick="quickAction('maintenance')" class="w-full text-left p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold">🔧 Manutenção</button>
+    <button onclick="quickAction('km')" class="w-full text-left p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold">📍 Atualizar KM</button>
+  </div>
+  <button id="quick-fab" onclick="toggleQuickFab()" aria-label="Abrir ações rápidas" class="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-sky-500 hover:bg-sky-400 text-slate-950 text-3xl font-bold shadow-xl shadow-sky-950/50 active:scale-95">+</button>
+
+  <!-- TOAST NOTIFICATION CONTAINER (REWARD & IMMEDIATE FEEDBACK) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 left-5 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * STORAGE KEY & DEFAULT REALISTIC SEED DATA
+     * Helps ADHD users immediately see how the system works without facing a blank wall.
+     */
+    const STORAGE_KEY = 'minha_garagem_neuro_v1';
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now - offset).toISOString().split('T')[0];
+    }
+
+    function addDaysISO(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      const offset = d.getTimezoneOffset() * 60000;
+      return new Date(d - offset).toISOString().split('T')[0];
+    }
+
+    const DEFAULT_STATE = {
+      vehicles: [
+        { id: 'car', type: 'car', name: 'Honda Civic (Carro)', plate: 'ABC-1D23', km: 68450, color: '#38bdf8' },
+        { id: 'moto1', type: 'moto', name: 'Yamaha Fazer 250 (Moto 1)', plate: 'XYZ-9A87', km: 24820, color: '#a855f7' },
+        { id: 'moto2', type: 'moto', name: 'Honda Biz 125 (Moto 2)', plate: 'QWE-4B56', km: 14100, color: '#f97316' }
+      ],
+      cnh: {
+        category: 'AB',
+        expiryDate: addDaysISO(240),
+        cost: 0,
+        paid: false,
+        paidDate: null
+      },
+      fuelLogs: [
+        { id: 'f1', vehicleId: 'car', date: addDaysISO(-14), km: 68010, liters: 38.5, total: 229.00, fuelType: 'Gasolina Comum' },
+        { id: 'f2', vehicleId: 'car', date: addDaysISO(-2), km: 68450, liters: 36.2, total: 215.40, fuelType: 'Gasolina Comum' },
+        { id: 'f3', vehicleId: 'moto1', date: addDaysISO(-10), km: 24450, liters: 11.2, total: 66.50, fuelType: 'Gasolina Aditivada' },
+        { id: 'f4', vehicleId: 'moto1', date: addDaysISO(-1), km: 24820, liters: 10.8, total: 64.20, fuelType: 'Gasolina Aditivada' },
+        { id: 'f5', vehicleId: 'moto2', date: addDaysISO(-5), km: 13920, liters: 4.5, total: 26.80, fuelType: 'Gasolina Comum' },
+        { id: 'f6', vehicleId: 'moto2', date: getTodayISO(), km: 14100, liters: 4.3, total: 25.60, fuelType: 'Gasolina Comum' }
+      ],
+      maintenances: [
+        { id: 'm1', vehicleId: 'moto1', item: 'Troca de Óleo + Filtro', type: 'Preventiva', date: addDaysISO(-45), kmDone: 22000, nextKm: 25000, cost: 95.00, active: true },
+        { id: 'm2', vehicleId: 'car', item: 'Troca de Óleo Sintético 5W30', type: 'Preventiva', date: addDaysISO(-60), kmDone: 62000, nextKm: 70000, cost: 340.00, active: true },
+        { id: 'm3', vehicleId: 'moto2', item: 'Kit Relação Completo', type: 'Preventiva', date: addDaysISO(-30), kmDone: 10500, nextKm: 25000, cost: 185.00, active: true }
+      ],
+      documents: [
+        { id: 'd1', vehicleId: 'car', type: 'Licenciamento', dueDate: addDaysISO(18), value: 145.00, paid: false, paidDate: null },
+        { id: 'd2', vehicleId: 'moto1', type: 'Seguro', dueDate: addDaysISO(75), value: 680.00, paid: true, paidDate: getTodayISO() },
+        { id: 'd3', vehicleId: 'moto2', type: 'IPVA', dueDate: addDaysISO(120), value: 210.00, paid: false, paidDate: null }
+      ],
+      fines: [
+        { id: 'fn1', vehicleId: 'car', desc: 'Excesso de velocidade até 20% (Radar)', date: addDaysISO(-8), value: 130.16, discountDue: addDaysISO(12), paid: false, paidDate: null }
+      ],
+      selectedFuelVehicle: 'car',
+      selectedMaintVehicle: 'moto1',
+      expandedSpendCards: {},
+      expandedOutflowList: false,
+      viewModes: {
+        fuel: 'cards',
+        maintenance: 'cards',
+        docs: 'cards',
+        fines: 'cards'
+      }
+    };
+
+    let firstAccess = !localStorage.getItem(STORAGE_KEY);
+    let state = loadState();
+    let resetConfirmStep = false;
+    let pendingFuelEntry = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          return {
+            vehicles: [], cnh: { category: 'AB', expiryDate: addDaysISO(365), cost: 0, paid: false, paidDate: null },
+            fuelLogs: [], maintenances: [], documents: [], fines: [],
+            selectedFuelVehicle: null, selectedMaintVehicle: null,
+            expandedSpendCards: {}, expandedOutflowList: false,
+            viewModes: { fuel: 'cards', maintenance: 'cards', docs: 'cards', fines: 'cards' }
+          };
+        }
+        const parsed = JSON.parse(raw);
+        if (!parsed.expandedSpendCards) parsed.expandedSpendCards = {};
+        if (parsed.expandedOutflowList === undefined) parsed.expandedOutflowList = false;
+        if (!parsed.viewModes) {
+          parsed.viewModes = { fuel: 'cards', maintenance: 'cards', docs: 'cards', fines: 'cards' };
+        }
+        if (parsed.cnh && parsed.cnh.cost === undefined) {
+          parsed.cnh.cost = 0;
+          parsed.cnh.paid = false;
+          parsed.cnh.paidDate = null;
+        }
+        return parsed;
+      } catch (e) {
+        console.error('Erro ao carregar localStorage:', e);
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Erro ao salvar no navegador. Verifique espaço disponível.', 'error');
+      }
+    }
+
+    /**
+     * SMART ODOMETER PARSER
+     * Parses both "100.500" (thousands separator) and "100500" cleanly into integer KM.
+     */
+    function parseSmartKm(rawInput) {
+      if (rawInput === null || rawInput === undefined) return NaN;
+      const str = String(rawInput).trim();
+      if (!str) return NaN;
+      // If formatted with Brazilian thousand dots like "100.500" or "45.200", strip dots
+      if (/^\d{1,3}(\.\d{3})+$/.test(str)) {
+        return Number(str.replace(/\./g, ''));
+      }
+      // Remove any non-digit characters (spaces, dots, commas) for clean integer odometer reading
+      const digitsOnly = str.replace(/[^\d]/g, '');
+      return digitsOnly ? Number(digitsOnly) : NaN;
+    }
+
+    /**
+     * SEGMENTED VIEW TOGGLE COMPONENT (CARTÕES | TABELA)
+     */
+    function renderViewToggleHTML(sectionKey) {
+      const current = (state.viewModes && state.viewModes[sectionKey]) || 'cards';
+      const isCards = current === 'cards';
+      return `
+        <div role="group" aria-label="Modo de visualização" class="inline-flex items-center p-0.5 rounded-xl bg-slate-950/90 border border-slate-800 text-xs">
+          <button type="button" onclick="setSectionViewMode('${sectionKey}', 'cards')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-semibold transition ${isCards ? 'bg-slate-800 text-white shadow-sm border border-slate-700' : 'text-slate-400 hover:text-slate-200'}">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            </svg>
+            <span>Cartões</span>
+          </button>
+          <button type="button" onclick="setSectionViewMode('${sectionKey}', 'table')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-semibold transition ${!isCards ? 'bg-slate-800 text-white shadow-sm border border-slate-700' : 'text-slate-400 hover:text-slate-200'}">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M3 12h18M3 18h18" />
+            </svg>
+            <span>Tabela</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function setSectionViewMode(sectionKey, mode) {
+      if (!state.viewModes) state.viewModes = {};
+      state.viewModes[sectionKey] = mode;
+      saveState();
+      if (sectionKey === 'fuel') renderFuelHistory();
+      if (sectionKey === 'maintenance') renderMaintenanceList();
+      if (sectionKey === 'docs' || sectionKey === 'fines') renderDocsAndFines();
+    }
+
+    /**
+     * FORMATTING HELPERS
+     */
+    function formatBRL(val) {
+      return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatKM(val) {
+      return Number(val || 0).toLocaleString('pt-BR') + ' km';
+    }
+
+    function formatDateBR(isoStr) {
+      if (!isoStr) return '-';
+      const [y, m, d] = isoStr.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function daysUntil(isoStr) {
+      if (!isoStr) return 999;
+      const today = new Date(getTodayISO() + 'T00:00:00');
+      const target = new Date(isoStr + 'T00:00:00');
+      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function getVehicle(id) {
+      return state.vehicles.find(v => v.id === id) || state.vehicles[0] || { id, type: 'car', name: 'Veículo', km: 0, color: '#38bdf8' };
+    }
+
+    function getVehicleIconSVG(type, classes = 'w-6 h-6') {
+      if (type === 'car') {
+        return `<svg class="${classes}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 17h14M5 17a2 2 0 01-2-2V9a2 2 0 012-2h1l2-3h8l2 3h1a2 2 0 012 2v6a2 2 0 01-2 2M5 17v2a1 1 0 001 1h2a1 1 0 001-1v-2m6 0v2a1 1 0 001 1h2a1 1 0 001-1v-2" />
+          <circle cx="7.5" cy="12.5" r="1.5" />
+          <circle cx="16.5" cy="12.5" r="1.5" />
+        </svg>`;
+      }
+      return `<svg class="${classes}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="5.5" cy="16.5" r="3.5" />
+        <circle cx="18.5" cy="16.5" r="3.5" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 6h2l2.5 7M9 16.5l3-6.5h4M6 13l3.5-3h3" />
+      </svg>`;
+    }
+
+    /**
+     * TOAST FEEDBACK (DOPAMINE REWARD FOR ADHD)
+     */
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-950/95 border-emerald-500 text-emerald-100',
+        warning: 'bg-amber-950/95 border-amber-500 text-amber-100',
+        error: 'bg-red-950/95 border-red-500 text-red-100'
+      };
+      const icons = {
+        success: '🎉',
+        warning: '⚡',
+        error: '⚠️'
+      };
+
+      toast.className = `toast-enter pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl border shadow-2xl ${styles[type] || styles.success}`;
+      toast.innerHTML = `
+        <span class="text-xl">${icons[type] || '✅'}</span>
+        <p class="text-sm font-semibold leading-snug">${message}</p>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3400);
+    }
+
+    /**
+     * INTELLIGENCE ENGINE: CALCULATE VEHICLE METRICS & SINGLE FOCUS PRIORITY
+     */
+    function getVehicleFuelStats(vehicleId) {
+      const logs = state.fuelLogs
+        .filter(f => f.vehicleId === vehicleId)
+        .sort((a, b) => a.km - b.km || a.date.localeCompare(b.date));
+
+      if (logs.length === 0) return { avgKmL: null, costPerKm: null };
+
+      let totalDist = 0;
+      let totalLiters = 0;
+      let totalSpent = 0;
+
+      for (let i = 1; i < logs.length; i++) {
+        const dist = logs[i].km - logs[i - 1].km;
+        // Only include valid positive intervals up to realistic tank range (<= 2000 km) so outliers don't skew card avg
+        if (dist > 0 && dist <= 2000 && logs[i].liters > 0) {
+          totalDist += dist;
+          totalLiters += logs[i].liters;
+          totalSpent += logs[i].total;
+        }
+      }
+
+      if (totalDist > 0 && totalLiters > 0) {
+        return {
+          avgKmL: (totalDist / totalLiters).toFixed(1),
+          costPerKm: (totalSpent / totalDist).toFixed(2)
+        };
+      }
+      return { avgKmL: null, costPerKm: null };
+    }
+
+    function getVehicleMonthSpend(vehicleId) {
+      const currentMonthPrefix = getTodayISO().slice(0, 7); // YYYY-MM
+      let fuelTotal = 0;
+      let otherTotal = 0;
+
+      state.fuelLogs.forEach(f => {
+        if (f.vehicleId === vehicleId && f.date.startsWith(currentMonthPrefix)) {
+          fuelTotal += Number(f.total || 0);
+        }
+      });
+
+      state.maintenances.forEach(m => {
+        if (m.vehicleId === vehicleId && m.date.startsWith(currentMonthPrefix)) {
+          otherTotal += Number(m.cost || 0);
+        }
+      });
+
+      state.documents.forEach(doc => {
+        if (doc.vehicleId === vehicleId && doc.paid && doc.paidDate && doc.paidDate.startsWith(currentMonthPrefix)) {
+          otherTotal += Number(doc.value || 0);
+        }
+      });
+
+      state.fines.forEach(fn => {
+        if (fn.vehicleId === vehicleId && fn.paid && fn.paidDate && fn.paidDate.startsWith(currentMonthPrefix)) {
+          otherTotal += Number(fn.value || 0);
+        }
+      });
+
+      return {
+        fuel: fuelTotal,
+        other: otherTotal,
+        total: fuelTotal + otherTotal
+      };
+    }
+
+    function getCnhMonthSpend() {
+      const currentMonthPrefix = getTodayISO().slice(0, 7);
+      if (state.cnh && state.cnh.paid && state.cnh.paidDate && state.cnh.paidDate.startsWith(currentMonthPrefix)) {
+        return Number(state.cnh.cost || 0);
+      }
+      return 0;
+    }
+
+    /**
+     * CALCULATE EXPECTED OUTFLOW ("CAIXINHA DE DESEMBOLSO PREVISTO")
+     * Aggregates unpaid documents with value, unpaid fines, unpaid CNH renewal if within 45 days,
+     * and active upcoming maintenances within 1,000 km with known cost.
+     */
+    function getExpectedOutflow() {
+      const items = [];
+      let totalExpected = 0;
+      let unpricedDocsCount = 0;
+
+      // 1. Unpaid Annual Documents
+      state.documents.forEach(doc => {
+        if (doc.paid) return;
+        const v = getVehicle(doc.vehicleId);
+        const days = daysUntil(doc.dueDate);
+        const val = Number(doc.value || 0);
+        if (val > 0) {
+          totalExpected += val;
+          items.push({
+            id: doc.id,
+            category: 'Doc',
+            vehicleName: v.name.split('(')[0].trim(),
+            color: v.color,
+            title: `${doc.type} (${v.name.split('(')[0].trim()})`,
+            detail: days < 0 ? `Vencido há ${Math.abs(days)}d` : `Vence em ${days}d (${formatDateBR(doc.dueDate)})`,
+            amount: val,
+            urgent: days <= 15,
+            targetTab: 'docs'
+          });
+        } else {
+          unpricedDocsCount++;
+        }
+      });
+
+      // 2. Unpaid Fines (using 40% SNE reference when discount deadline hasn't passed, otherwise full value)
+      state.fines.forEach(fn => {
+        if (fn.paid) return;
+        const v = getVehicle(fn.vehicleId);
+        const days = daysUntil(fn.discountDue);
+        const hasDiscount = days >= 0;
+        const val = hasDiscount ? Number(fn.value || 0) * 0.6 : Number(fn.value || 0);
+        totalExpected += val;
+        items.push({
+          id: fn.id,
+          category: 'Multa',
+          vehicleName: v.name.split('(')[0].trim(),
+          color: v.color,
+          title: `Multa • ${v.name.split('(')[0].trim()}`,
+          detail: hasDiscount ? `Com 40% SNE até ${formatDateBR(fn.discountDue)}` : `Valor integral (${fn.desc})`,
+          amount: val,
+          urgent: days <= 7,
+          targetTab: 'docs'
+        });
+      });
+
+      // 3. CNH Renewal if due within 45 days and unpaid with cost
+      const cnhDays = daysUntil(state.cnh.expiryDate);
+      const cnhCost = Number(state.cnh.cost || 0);
+      if (state.cnh && !state.cnh.paid && cnhCost > 0 && cnhDays <= 45) {
+        totalExpected += cnhCost;
+        items.push({
+          id: 'cnh_renewal',
+          category: 'CNH',
+          vehicleName: 'CNH',
+          color: '#38bdf8',
+          title: `Renovação CNH (${state.cnh.category})`,
+          detail: cnhDays < 0 ? `Vencida há ${Math.abs(cnhDays)}d` : `Vence em ${cnhDays}d`,
+          amount: cnhCost,
+          urgent: cnhDays <= 15,
+          targetTab: 'docs'
+        });
+      }
+
+      // 4. Active Maintenances approaching KM threshold (<= 1,000 km left) with known cost
+      state.maintenances.filter(m => m.active && m.nextKm).forEach(m => {
+        const v = getVehicle(m.vehicleId);
+        const kmLeft = m.nextKm - v.km;
+        const cost = Number(m.cost || 0);
+        if (kmLeft <= 1000 && cost > 0) {
+          totalExpected += cost;
+          items.push({
+            id: m.id,
+            category: 'Revisão',
+            vehicleName: v.name.split('(')[0].trim(),
+            color: v.color,
+            title: `${m.item} (${v.name.split('(')[0].trim()})`,
+            detail: kmLeft <= 0 ? `Atrasada ${Math.abs(kmLeft).toLocaleString('pt-BR')} km` : `Em ${kmLeft.toLocaleString('pt-BR')} km`,
+            amount: cost,
+            urgent: kmLeft <= 300,
+            targetTab: 'maintenance'
+          });
+        }
+      });
+
+      items.sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.amount - a.amount);
+
+      return {
+        total: totalExpected,
+        items,
+        unpricedDocsCount
+      };
+    }
+
+    /**
+     * CALCULATE LAST 12 MONTHS GARAGE SPENDING (FOR DISCRETE BAR CHART)
+     */
+    function getLast12MonthsSpend() {
+      const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+      const now = new Date();
+      const months = [];
+
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const prefix = `${yyyy}-${mm}`;
+        const label = `${monthNames[d.getMonth()]}/${String(yyyy).slice(2)}`;
+
+        let total = 0;
+
+        state.fuelLogs.forEach(f => {
+          if (f.date && f.date.startsWith(prefix)) total += Number(f.total || 0);
+        });
+        state.maintenances.forEach(m => {
+          if (m.date && m.date.startsWith(prefix)) total += Number(m.cost || 0);
+        });
+        state.documents.forEach(doc => {
+          if (doc.paid && doc.paidDate && doc.paidDate.startsWith(prefix)) total += Number(doc.value || 0);
+        });
+        state.fines.forEach(fn => {
+          if (fn.paid && fn.paidDate && fn.paidDate.startsWith(prefix)) total += Number(fn.value || 0);
+        });
+        if (state.cnh && state.cnh.paid && state.cnh.paidDate && state.cnh.paidDate.startsWith(prefix)) {
+          total += Number(state.cnh.cost || 0);
+        }
+
+        months.push({
+          prefix,
+          label,
+          shortMonth: monthNames[d.getMonth()],
+          total,
+          isCurrent: i === 0
+        });
+      }
+
+      return months;
+    }
+
+    function analyzeAllAlerts() {
+      const alerts = [];
+
+      // 1. Maintenances (KM-based urgency)
+      state.maintenances.filter(m => m.active && m.nextKm).forEach(m => {
+        const v = getVehicle(m.vehicleId);
+        const kmLeft = m.nextKm - v.km;
+        const interval = m.nextKm - m.kmDone;
+        const pct = interval > 0 ? ((v.km - m.kmDone) / interval) * 100 : 100;
+
+        if (kmLeft <= 0) {
+          alerts.push({
+            severity: 3,
+            priorityScore: 100 + Math.abs(kmLeft) / 100,
+            vehicleId: v.id,
+            resetType: 'maintenance', resetId: m.id,
+            title: `Trocar ${m.item} do(a) ${v.name} (Passou ${Math.abs(kmLeft).toLocaleString('pt-BR')} km)`,
+            subtitle: `KM atual: ${formatKM(v.km)} • Limite era ${formatKM(m.nextKm)}`,
+            actionText: 'Ir para Manutenção',
+            targetTab: 'maintenance'
+          });
+        } else if (kmLeft <= 500 || pct >= 85) {
+          alerts.push({
+            severity: 2,
+            priorityScore: 70 + (500 - Math.min(500, kmLeft)) / 10,
+            vehicleId: v.id,
+            title: `${m.item} do(a) ${v.name} em ${kmLeft.toLocaleString('pt-BR')} km`,
+            subtitle: `Faltam poucos quilômetros (troca aos ${formatKM(m.nextKm)})`,
+            actionText: 'Ver Revisão',
+            targetTab: 'maintenance'
+          });
+        }
+      });
+
+      // 2. Unpaid Traffic Fines
+      state.fines.filter(f => !f.paid).forEach(f => {
+        const v = getVehicle(f.vehicleId);
+        const days = daysUntil(f.discountDue);
+        if (days <= 7) {
+          alerts.push({
+            severity: 3,
+            priorityScore: 95 - days,
+            vehicleId: v.id,
+            title: `Multa com desconto vencendo (${v.name}) — ${days < 0 ? 'Prazo expirado' : `Faltam ${days} dias`}`,
+            subtitle: `${f.desc} • Valor: ${formatBRL(f.value)}`,
+            actionText: 'Resolver Multa',
+            targetTab: 'docs'
+          });
+        } else {
+          alerts.push({
+            severity: 2,
+            priorityScore: 60,
+            vehicleId: v.id,
+            title: `Multa em aberto no(a) ${v.name} (Desconto até ${formatDateBR(f.discountDue)})`,
+            subtitle: `${f.desc} • ${formatBRL(f.value)}`,
+            actionText: 'Ver Multas',
+            targetTab: 'docs'
+          });
+        }
+      });
+
+      // 3. Annual Documents (< 30 days)
+      state.documents.filter(doc => !doc.paid).forEach(doc => {
+        const v = getVehicle(doc.vehicleId);
+        const days = daysUntil(doc.dueDate);
+        if (days < 0) {
+          alerts.push({
+            severity: 3,
+            priorityScore: 98 + Math.abs(days),
+            vehicleId: v.id,
+            resetType: 'document', resetId: doc.id,
+            title: `${doc.type} do(a) ${v.name} VENCIDO há ${Math.abs(days)} dias!`,
+            subtitle: `Vencimento era ${formatDateBR(doc.dueDate)}`,
+            actionText: 'Regularizar',
+            targetTab: 'docs'
+          });
+        } else if (days <= 30) {
+          alerts.push({
+            severity: days <= 7 ? 3 : 2,
+            priorityScore: 80 - days,
+            vehicleId: v.id,
+            title: `Vencimento de ${doc.type} (${v.name}) em ${days} dias`,
+            subtitle: `Data limite: ${formatDateBR(doc.dueDate)}`,
+            actionText: 'Ver Documentos',
+            targetTab: 'docs'
+          });
+        }
+      });
+
+      // 4. CNH Expiry (< 30 days)
+      const cnhDays = daysUntil(state.cnh.expiryDate);
+      if (cnhDays <= 30) {
+        alerts.push({
+          severity: cnhDays <= 7 ? 3 : 2,
+          priorityScore: 85 - cnhDays,
+          vehicleId: 'cnh',
+          title: cnhDays < 0 ? `Sua CNH venceu há ${Math.abs(cnhDays)} dias!` : `Renovar CNH (Cat. ${state.cnh.category}) em ${cnhDays} dias`,
+          subtitle: `Validade: ${formatDateBR(state.cnh.expiryDate)}`,
+          actionText: 'Ver CNH',
+          targetTab: 'docs'
+        });
+      }
+
+      alerts.sort((a, b) => b.priorityScore - a.priorityScore);
+      return alerts;
+    }
+
+    function renderFocusBanner(alerts) {
+      const banner = document.getElementById('focus-banner');
+      const docsBadge = document.getElementById('docs-badge');
+      const hasDocOrFineAlert = alerts.some(a => a.targetTab === 'docs');
+      docsBadge.classList.toggle('hidden', !hasDocOrFineAlert);
+
+      if (alerts.length === 0) {
+        banner.className = 'rounded-2xl p-4 sm:p-5 border border-emerald-500/40 bg-emerald-950/35 shadow-lg transition-all';
+        banner.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start sm:items-center gap-3.5">
+              <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0 text-xl">
+                ✅
+              </div>
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Modo Foco • Próxima Ação Única</span>
+                <h2 class="text-base sm:text-lg font-bold text-white mt-0.5">Nenhuma pendência urgente — tudo sob controle!</h2>
+                <p class="text-xs sm:text-sm text-emerald-200/80">${state.vehicles.length === 1 ? 'Seu veículo e documentos estão em dia.' : `Seus ${state.vehicles.length} veículos e documentos estão em dia.`} Aproveite a viagem!</p>
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const top = alerts[0];
+      const isCritical = top.severity === 3;
+      banner.className = isCritical
+        ? 'rounded-2xl p-4 sm:p-5 border border-red-500/60 bg-red-950/40 shadow-lg transition-all'
+        : 'rounded-2xl p-4 sm:p-5 border border-amber-500/50 bg-amber-950/35 shadow-lg transition-all';
+
+      const pillColor = isCritical ? 'text-red-400' : 'text-amber-400';
+      const iconBg = isCritical ? 'bg-red-500/20 border-red-500/40' : 'bg-amber-500/20 border-amber-500/40';
+      const btnBg = isCritical ? 'bg-red-600 hover:bg-red-500' : 'bg-amber-600 hover:bg-amber-500';
+
+      banner.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-start sm:items-center gap-3.5">
+            <div class="w-11 h-11 rounded-2xl ${iconBg} border flex items-center justify-center shrink-0 text-xl">
+              ${isCritical ? '🚨' : '⚡'}
+            </div>
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider ${pillColor}">
+                Próxima Ação Única ${alerts.length > 1 ? `(+${alerts.length - 1} em segundo plano)` : ''}
+              </span>
+              <h2 class="text-base sm:text-lg font-bold text-white mt-0.5 leading-snug">${top.title}</h2>
+              <p class="text-xs sm:text-sm text-slate-300 mt-0.5">${top.subtitle}</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button onclick="switchTab('${top.targetTab}')" class="px-4 py-2.5 rounded-xl ${btnBg} text-white font-bold text-xs sm:text-sm shadow transition active:scale-95">${top.actionText} →</button>
+            ${isCritical && top.resetType ? `<button onclick="restartWithoutShame('${top.resetType}','${top.resetId}')" class="px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-semibold text-xs">Recomeçar de hoje</button>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAnnualSpendChart() {
+      const card = document.getElementById('annual-spend-chart-card');
+      if (!card) return;
+
+      const months = getLast12MonthsSpend();
+      const total12m = months.reduce((acc, m) => acc + m.total, 0);
+      const maxVal = Math.max(1, ...months.map(m => m.total));
+
+      const currentMonth = months[months.length - 1];
+      const prevMonth = months[months.length - 2];
+      let trendBadge = '';
+      if (prevMonth && prevMonth.total > 0) {
+        const diffPct = Math.round(((currentMonth.total - prevMonth.total) / prevMonth.total) * 100);
+        const isUp = diffPct > 0;
+        const isDown = diffPct < 0;
+        trendBadge = `
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${isDown ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : isUp ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-slate-700/80 text-slate-300'}">
+            ${isDown ? '▼' : isUp ? '▲' : '•'} ${diffPct > 0 ? '+' + diffPct : diffPct}% vs mês ant.
+          </span>
+        `;
+      }
+
+      card.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                <span class="w-2 h-4 rounded-full bg-violet-400 inline-block"></span>
+                Evolução de Gastos (12 Meses)
+              </h2>
+              ${trendBadge}
+            </div>
+            <p class="text-[11px] text-slate-400 mt-0.5">Visão discreta dos últimos 12 meses • Passe o mouse ou toque na barra</p>
+          </div>
+          <div class="text-left sm:text-right">
+            <span class="text-[11px] text-slate-400 block">Acumulado 12 meses</span>
+            <span class="text-base sm:text-lg font-extrabold text-slate-100">${formatBRL(total12m)}</span>
+          </div>
+        </div>
+
+        <!-- Discrete Vertical Bars -->
+        <div class="pt-4 pb-1 px-1">
+          <div class="grid grid-cols-12 gap-1.5 sm:gap-2.5 items-end h-28 sm:h-32 border-b border-slate-700/70 pb-2">
+            ${months.map(m => {
+              const heightPct = m.total > 0 ? Math.max(10, Math.round((m.total / maxVal) * 100)) : 4;
+              const compactVal = m.total >= 1000
+                ? 'R$' + (m.total / 1000).toFixed(1).replace('.', ',') + 'k'
+                : m.total > 0
+                  ? 'R$' + Math.round(m.total)
+                  : '';
+
+              return `
+                <div class="group relative flex flex-col items-center justify-end h-full select-none" title="${m.label}: ${formatBRL(m.total)}">
+                  <!-- Floating value label on hover or for current/peak month -->
+                  <span class="text-[10px] font-bold mb-1 whitespace-nowrap transition-opacity ${m.isCurrent && m.total > 0 ? 'text-violet-300 opacity-100' : 'text-slate-300 opacity-0 group-hover:opacity-100'}">
+                    ${compactVal}
+                  </span>
+                  <div
+                    class="w-full max-w-[28px] rounded-t-md transition-all duration-300 ${m.total === 0 ? 'bg-slate-700/40' : m.isCurrent ? 'bg-violet-500 shadow-[0_0_12px_rgba(139,92,246,0.35)]' : 'bg-violet-500/45 group-hover:bg-violet-400/80'}"
+                    style="height: ${heightPct}%;"
+                  ></div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- X-Axis Month Labels -->
+          <div class="grid grid-cols-12 gap-1.5 sm:gap-2.5 pt-1.5 text-center">
+            ${months.map(m => `
+              <span class="text-[10px] sm:text-[11px] truncate ${m.isCurrent ? 'font-bold text-violet-300' : 'text-slate-400'}">
+                ${m.shortMonth}
+              </span>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function getOdometerEstimate(vehicle) {
+      const logs = state.fuelLogs.filter(f => f.vehicleId === vehicle.id && Number.isFinite(Number(f.km)) && f.date)
+        .sort((a,b) => a.date.localeCompare(b.date));
+      if (logs.length < 2) return null;
+      const first = logs[0], last = logs[logs.length - 1];
+      const elapsed = (new Date(last.date + 'T00:00:00') - new Date(first.date + 'T00:00:00')) / 86400000;
+      if (elapsed <= 0 || Number(last.km) <= Number(first.km)) return null;
+      const daily = (Number(last.km) - Number(first.km)) / elapsed;
+      const daysSince = Math.floor((new Date(getTodayISO() + 'T00:00:00') - new Date(last.date + 'T00:00:00')) / 86400000);
+      if (daysSince <= 14) return null;
+      return { km: Math.round(Math.max(Number(vehicle.km), Number(last.km) + daily * daysSince)), daily };
+    }
+
+    function confirmEstimatedKm(vehicleId) {
+      const v = getVehicle(vehicleId), estimate = getOdometerEstimate(v);
+      if (!estimate) return;
+      openQuickKmModal(vehicleId);
+      document.getElementById('km-modal-input').value = estimate.km;
+      document.getElementById('km-modal-subtitle').textContent = `Estimativa baseada no histórico: ${formatKM(estimate.km)}. Confirme ou ajuste.`;
+    }
+
+    function renderDashboard(alerts) {
+      const grid = document.getElementById('vehicle-cards-grid');
+      const barsContainer = document.getElementById('monthly-comparison-bars');
+      const cnhSpend = getCnhMonthSpend();
+      let grandTotalMonth = cnhSpend;
+
+      const spends = state.vehicles.map(v => {
+        const breakdown = getVehicleMonthSpend(v.id);
+        grandTotalMonth += breakdown.total;
+        return { vehicle: v, spent: breakdown.total };
+      });
+
+      document.getElementById('dashboard-total-month').textContent = formatBRL(grandTotalMonth);
+      const cnhNoteEl = document.getElementById('dashboard-cnh-month-note');
+      if (cnhSpend > 0) {
+        cnhNoteEl.textContent = `+ ${formatBRL(cnhSpend)} (Renovação CNH)`;
+        cnhNoteEl.classList.remove('hidden');
+      } else {
+        cnhNoteEl.classList.add('hidden');
+      }
+
+      renderAnnualSpendChart();
+
+      grid.innerHTML = state.vehicles.map(v => {
+        const stats = getVehicleFuelStats(v.id);
+        const breakdown = getVehicleMonthSpend(v.id);
+        const isExpanded = Boolean(state.expandedSpendCards && state.expandedSpendCards[v.id]);
+        const vAlerts = alerts.filter(a => a.vehicleId === v.id);
+        const maxSeverity = vAlerts.length > 0 ? Math.max(...vAlerts.map(a => a.severity)) : 1;
+
+        let statusBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Em dia</span>`;
+        if (maxSeverity === 3) {
+          statusBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-500/15 text-red-400 border border-red-500/30"><span class="w-2 h-2 rounded-full bg-red-400 animate-ping"></span>Ação Hoje</span>`;
+        } else if (maxSeverity === 2) {
+          statusBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Atenção</span>`;
+        }
+
+        return `
+          <article class="bg-slate-800/90 border border-slate-700/90 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-md hover:border-slate-600 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center border border-slate-700 bg-slate-900" style="color: ${v.color}">
+                  ${getVehicleIconSVG(v.type, 'w-6 h-6')}
+                </div>
+                <div>
+                  <h3 class="font-bold text-white text-base leading-tight">${v.name}</h3>
+                  <span class="text-xs font-mono text-slate-400">${v.plate}</span>
+                </div>
+              </div>
+              ${statusBadge}
+            </div>
+
+            <!-- Hodômetro Atual & Média Consumo Highlight Box -->
+            <div class="bg-slate-900/90 border border-slate-700/70 rounded-xl p-3.5 grid grid-cols-2 gap-3 items-center">
+              <div>
+                <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Hodômetro Atual</span>
+                <span class="text-lg font-extrabold text-white mt-0.5 block">${formatKM(v.km)}</span>
+                <button type="button" onclick="openQuickKmModal('${v.id}')" class="mt-2 px-2.5 py-1.5 rounded-lg bg-sky-600/20 border border-sky-500/40 text-sky-300 text-xs font-bold">Atualizar KM</button>
+              </div>
+              <div class="border-l border-slate-700/70 pl-3">
+                <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Média Consumo</span>
+                <span class="text-lg font-extrabold ${stats.avgKmL ? 'text-sky-300' : 'text-slate-400 text-sm'} mt-0.5 block">
+                  ${stats.avgKmL ? stats.avgKmL + ' km/L' : 'Aguardando 2º reg.'}
+                </span>
+              </div>
+            </div>
+            ${(() => { const estimate = getOdometerEstimate(v); return estimate ? `
+              <div class="rounded-xl border border-sky-500/25 bg-sky-950/25 p-3 text-xs text-sky-200">
+                Estimativa atual: <strong>~${formatKM(estimate.km)}</strong>
+                <button onclick="confirmEstimatedKm('${v.id}')" class="ml-2 underline font-bold text-sky-300">Confirmar KM</button>
+              </div>` : ''; })()}
+
+            <!-- Metrics Footer with Clickable Spend Breakdown -->
+            <div class="pt-2 border-t border-slate-700/60 space-y-2">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="text-slate-400">
+                  ${stats.costPerKm ? `Custo médio: <strong class="text-slate-200">R$ ${stats.costPerKm}/km</strong>` : 'Resumo financeiro'}
+                </span>
+                <button type="button" onclick="toggleSpendBreakdown('${v.id}')" title="Clique para ver divisão entre Combustível e Manutenção/Docs" class="text-right group rounded-xl p-1.5 -m-1.5 hover:bg-slate-700/50 transition focus:outline-none">
+                  <span class="text-slate-400 group-hover:text-sky-300 transition flex items-center justify-end gap-1">
+                    Gasto no Mês
+                    <svg class="w-3.5 h-3.5 text-slate-500 group-hover:text-sky-400 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-sky-400' : ''}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </span>
+                  <span class="font-bold text-slate-100 group-hover:text-white text-sm underline decoration-dotted decoration-slate-500 underline-offset-4">${formatBRL(breakdown.total)}</span>
+                </button>
+              </div>
+
+              ${isExpanded ? `
+                <div class="rounded-xl bg-slate-900/95 border border-slate-700/80 px-3 py-2 text-[11px] text-slate-300 flex items-center justify-between gap-2 animate-[slideUpFade_0.2s_ease-out]">
+                  <span class="flex items-center gap-1 font-medium text-sky-300">⛽ ${formatBRL(breakdown.fuel)}</span>
+                  <span class="text-slate-600">•</span>
+                  <span class="flex items-center gap-1 font-medium text-amber-300">🔧📄 ${formatBRL(breakdown.other)}</span>
+                </div>
+              ` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      // Horizontal Comparative Bars
+      const maxSpend = Math.max(1, ...spends.map(s => s.spent));
+      barsContainer.innerHTML = spends.map(({ vehicle, spent }) => {
+        const pct = Math.round((spent / maxSpend) * 100);
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs sm:text-sm">
+              <span class="font-semibold text-slate-200 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full inline-block" style="background-color: ${vehicle.color}"></span>
+                ${vehicle.name}
+              </span>
+              <span class="font-bold text-white">${formatBRL(spent)}</span>
+            </div>
+            <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-700/70">
+              <div class="h-full rounded-full transition-all duration-500" style="width: ${spent === 0 ? 2 : pct}%; background-color: ${vehicle.color}"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderExpectedOutflowBox();
+    }
+
+    function renderExpectedOutflowBox() {
+      const box = document.getElementById('expected-outflow-box');
+      if (!box) return;
+
+      const outflow = getExpectedOutflow();
+      const isExpanded = Boolean(state.expandedOutflowList);
+      const urgentCount = outflow.items.filter(i => i.urgent).length;
+
+      box.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start sm:items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-300 text-lg shrink-0">
+              🪙
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-base font-bold text-white">Caixinha de Desembolso Previsto</h2>
+                ${urgentCount > 0
+                  ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">${urgentCount} prioridade(s)</span>`
+                  : outflow.items.length > 0
+                    ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-700/80 text-slate-300">${outflow.items.length} item(ns) no radar</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300">Sem saídas previstas</span>`
+                }
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Contas pendentes, multas e revisões próximas • Ao marcar como pago, migra para o Gasto do Mês
+                ${outflow.unpricedDocsCount > 0 ? `<span class="text-amber-400/90"> (${outflow.unpricedDocsCount} doc sem valor)</span>` : ''}
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-700/60">
+            <div class="text-left sm:text-right">
+              <span class="text-[11px] text-slate-400 block">Separar / Previsto</span>
+              <span class="text-lg font-extrabold ${outflow.total > 0 ? 'text-amber-300' : 'text-emerald-400'}">${formatBRL(outflow.total)}</span>
+            </div>
+            ${outflow.items.length > 0 ? `
+              <button type="button" onclick="toggleOutflowList()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition active:scale-95">
+                <span>${isExpanded ? 'Ocultar' : 'Ver itens'}</span>
+                <svg class="w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-amber-300' : 'text-slate-400'}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+            ` : ''}
+          </div>
+        </div>
+
+        ${isExpanded && outflow.items.length > 0 ? `
+          <div class="mt-4 pt-3.5 border-t border-slate-700/70 space-y-2">
+            ${outflow.items.map(item => `
+              <div class="flex items-center justify-between gap-3 rounded-xl bg-slate-900/90 border ${item.urgent ? 'border-amber-500/45' : 'border-slate-800'} px-3.5 py-2.5 text-xs">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${item.color}"></span>
+                    <span class="font-bold text-white truncate">${item.title}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-semibold text-slate-300 shrink-0">${item.category}</span>
+                  </div>
+                  <p class="text-[11px] ${item.urgent ? 'text-amber-300 font-medium' : 'text-slate-400'} mt-0.5 pl-4">${item.detail}</p>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <span class="font-extrabold text-white">${formatBRL(item.amount)}</span>
+                  <button type="button" onclick="switchTab('${item.targetTab}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-sky-300 transition">
+                    Abrir
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function toggleOutflowList() {
+      state.expandedOutflowList = !state.expandedOutflowList;
+      saveState();
+      renderExpectedOutflowBox();
+    }
+
+    function toggleSpendBreakdown(vehicleId) {
+      if (!state.expandedSpendCards) state.expandedSpendCards = {};
+      state.expandedSpendCards[vehicleId] = !state.expandedSpendCards[vehicleId];
+      saveState();
+      renderDashboard(analyzeAllAlerts());
+    }
+
+    function renderVehicleSelectors() {
+      // Ensure selected vehicle IDs remain valid if a vehicle was removed
+      if (!state.vehicles.some(v => v.id === state.selectedFuelVehicle)) {
+        state.selectedFuelVehicle = state.vehicles[0]?.id || '';
+      }
+      if (!state.vehicles.some(v => v.id === state.selectedMaintVehicle)) {
+        state.selectedMaintVehicle = state.vehicles[0]?.id || '';
+      }
+
+      const selectorColsClass = state.vehicles.length <= 2
+        ? 'grid-cols-2'
+        : state.vehicles.length === 4
+          ? 'grid-cols-2 sm:grid-cols-4'
+          : 'grid-cols-3';
+
+      // Fuel Selector
+      const fuelSel = document.getElementById('fuel-vehicle-selector');
+      fuelSel.className = `grid ${selectorColsClass} gap-2.5`;
+      fuelSel.innerHTML = state.vehicles.map(v => `
+        <button type="button" onclick="selectFormVehicle('fuel', '${v.id}')" class="p-3 rounded-xl bg-slate-900 border border-slate-700 flex flex-col items-center gap-1.5 text-center transition ${state.selectedFuelVehicle === v.id ? 'vehicle-btn-active' : 'opacity-75 hover:opacity-100'}">
+          <span style="color: ${v.color}">${getVehicleIconSVG(v.type, 'w-5 h-5')}</span>
+          <span class="text-xs font-bold text-white truncate w-full">${v.name.split('(')[0].trim()}</span>
+        </button>
+      `).join('');
+
+      // Maintenance Selector
+      const maintSel = document.getElementById('maint-vehicle-selector');
+      maintSel.className = `grid ${selectorColsClass} gap-2.5`;
+      maintSel.innerHTML = state.vehicles.map(v => `
+        <button type="button" onclick="selectFormVehicle('maint', '${v.id}')" class="p-3 rounded-xl bg-slate-900 border border-slate-700 flex flex-col items-center gap-1.5 text-center transition ${state.selectedMaintVehicle === v.id ? 'vehicle-btn-active' : 'opacity-75 hover:opacity-100'}">
+          <span style="color: ${v.color}">${getVehicleIconSVG(v.type, 'w-5 h-5')}</span>
+          <span class="text-xs font-bold text-white truncate w-full">${v.name.split('(')[0].trim()}</span>
+        </button>
+      `).join('');
+
+      // Update default KM inputs to match currently selected vehicles
+      const fuelVeh = getVehicle(state.selectedFuelVehicle);
+      const fuelKmInput = document.getElementById('fuel-km');
+      if (fuelVeh && !fuelKmInput.value) fuelKmInput.placeholder = `Atual: ${fuelVeh.km}`;
+
+      const maintVeh = getVehicle(state.selectedMaintVehicle);
+      const maintKmInput = document.getElementById('maint-km');
+      if (maintVeh && !maintKmInput.value) maintKmInput.value = maintVeh.km;
+
+      // Populate Doc & Fine Selects
+      const optionsHTML = state.vehicles.map(v => `<option value="${v.id}">${v.name}</option>`).join('');
+      document.getElementById('doc-vehicle').innerHTML = optionsHTML;
+      document.getElementById('fine-vehicle').innerHTML = optionsHTML;
+    }
+    const VEHICLE_PALETTE = ['#38bdf8', '#a855f7', '#f97316', '#10b981', '#f43f5e', '#eab308', '#06b6d4'];
+    let draftVehicles = [];
+    let pendingRemoveVehicleId = null;
+
+    function updateGarageSubtitle() {
+      const subtitleEl = document.getElementById('garage-subtitle');
+      if (!subtitleEl) return;
+      const cars = state.vehicles.filter(v => v.type === 'car').length;
+      const motos = state.vehicles.filter(v => v.type === 'moto').length;
+      const parts = [];
+      if (cars > 0) parts.push(`${cars} ${cars === 1 ? 'Carro' : 'Carros'}`);
+      if (motos > 0) parts.push(`${motos} ${motos === 1 ? 'Moto' : 'Motos'}`);
+      subtitleEl.textContent = `Foco único, zero sobrecarga • ${parts.length > 0 ? parts.join(' & ') : 'Garagem vazia'}`;
+    }
+
+    function openVehiclesModal() {
+      draftVehicles = JSON.parse(JSON.stringify(state.vehicles));
+      pendingRemoveVehicleId = null;
+      renderDraftVehiclesInModal();
+
+      document.getElementById('edit-cnh-expiry').value = state.cnh.expiryDate;
+      document.getElementById('edit-cnh-cat').value = state.cnh.category;
+      document.getElementById('edit-cnh-cost').value = state.cnh.cost || '';
+      document.getElementById('vehicles-modal').classList.remove('hidden');
+    }
+
+    function syncDraftInputsBeforeReRender() {
+      const inputs = document.querySelectorAll('#edit-vehicles-fields [data-vid]');
+      inputs.forEach(inp => {
+        const dv = draftVehicles.find(item => item.id === inp.dataset.vid);
+        if (!dv) return;
+        const field = inp.dataset.field;
+        dv[field] = field === 'km' ? Number(inp.value || 0) : inp.value;
+      });
+    }
+
+    function renderDraftVehiclesInModal() {
+      const countEl = document.getElementById('modal-vehicles-count');
+      if (countEl) {
+        countEl.textContent = `${draftVehicles.length} ${draftVehicles.length === 1 ? 'veículo cadastrado' : 'veículos cadastrados'}`;
+      }
+
+      const container = document.getElementById('edit-vehicles-fields');
+      container.innerHTML = draftVehicles.map((v, index) => {
+        const isConfirmingRemove = pendingRemoveVehicleId === v.id;
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span style="color: ${v.color}">${getVehicleIconSVG(v.type, 'w-4 h-4')}</span>
+                <select data-vid="${v.id}" data-field="type" onchange="changeDraftVehicleType('${v.id}', this.value)" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs font-bold uppercase text-slate-200 focus:outline-none">
+                  <option value="car" ${v.type === 'car' ? 'selected' : ''}>Automóvel (Carro)</option>
+                  <option value="moto" ${v.type === 'moto' ? 'selected' : ''}>Motocicleta (Moto)</option>
+                </select>
+                <span class="text-[11px] text-slate-500">#${index + 1}</span>
+              </div>
+              ${draftVehicles.length > 1 ? (
+                isConfirmingRemove ? `
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="confirmRemoveDraftVehicle('${v.id}')" class="px-2 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold transition">Confirmar remoção</button>
+                    <button type="button" onclick="cancelRemoveDraftVehicle()" class="px-2 py-1 rounded bg-slate-700 text-slate-300 text-[11px]">Cancelar</button>
+                  </div>
+                ` : `
+                  <button type="button" onclick="requestRemoveDraftVehicle('${v.id}')" class="text-xs text-slate-400 hover:text-red-400 font-medium transition">Remover</button>
+                `
+              ) : ''}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] text-slate-400 mb-0.5">Modelo / Apelido</label>
+                <input type="text" data-vid="${v.id}" data-field="name" value="${v.name}" required class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-0.5">Placa</label>
+                <input type="text" data-vid="${v.id}" data-field="plate" value="${v.plate}" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm font-mono uppercase" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-0.5">Quilometragem Atual (KM)</label>
+              <input type="number" data-vid="${v.id}" data-field="km" value="${v.km}" required min="0" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm font-bold" />
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addNewVehicleInModal(type) {
+      syncDraftInputsBeforeReRender();
+      pendingRemoveVehicleId = null;
+      const sameTypeCount = draftVehicles.filter(v => v.type === type).length + 1;
+      const color = VEHICLE_PALETTE[draftVehicles.length % VEHICLE_PALETTE.length];
+      draftVehicles.push({
+        id: 'veh_' + Date.now() + '_' + Math.floor(Math.random() * 100),
+        type,
+        name: type === 'car' ? `Carro ${sameTypeCount}` : `Moto ${sameTypeCount}`,
+        plate: 'AAA-0000',
+        km: 0,
+        color
+      });
+      renderDraftVehiclesInModal();
+    }
+
+    function changeDraftVehicleType(vid, newType) {
+      syncDraftInputsBeforeReRender();
+      const dv = draftVehicles.find(item => item.id === vid);
+      if (dv) dv.type = newType;
+      renderDraftVehiclesInModal();
+    }
+
+    function requestRemoveDraftVehicle(vid) {
+      syncDraftInputsBeforeReRender();
+      pendingRemoveVehicleId = vid;
+      renderDraftVehiclesInModal();
+    }
+
+    function cancelRemoveDraftVehicle() {
+      syncDraftInputsBeforeReRender();
+      pendingRemoveVehicleId = null;
+      renderDraftVehiclesInModal();
+    }
+
+    function confirmRemoveDraftVehicle(vid) {
+      syncDraftInputsBeforeReRender();
+      if (draftVehicles.length <= 1) return;
+      draftVehicles = draftVehicles.filter(item => item.id !== vid);
+      pendingRemoveVehicleId = null;
+      renderDraftVehiclesInModal();
+    }
+
+    function saveVehiclesSettings(e) {
+      e.preventDefault();
+      syncDraftInputsBeforeReRender();
+
+      const validIds = new Set(draftVehicles.map(v => v.id));
+      state.vehicles = draftVehicles.map(v => ({
+        ...v,
+        name: v.name.trim() || (v.type === 'car' ? 'Carro' : 'Moto'),
+        plate: (v.plate || '').trim().toUpperCase(),
+        km: Number(v.km || 0)
+      }));
+
+      // Clean up orphaned records if any vehicle was removed
+      state.fuelLogs = state.fuelLogs.filter(f => validIds.has(f.vehicleId));
+      state.maintenances = state.maintenances.filter(m => validIds.has(m.vehicleId));
+      state.documents = state.documents.filter(d => validIds.has(d.vehicleId));
+      state.fines = state.fines.filter(fn => validIds.has(fn.vehicleId));
+
+      const oldExpiry = state.cnh.expiryDate;
+      const newExpiry = document.getElementById('edit-cnh-expiry').value;
+      state.cnh.expiryDate = newExpiry;
+      state.cnh.category = document.getElementById('edit-cnh-cat').value.trim().toUpperCase() || 'AB';
+      const cnhCostRaw = document.getElementById('edit-cnh-cost').value;
+      state.cnh.cost = cnhCostRaw ? Number(cnhCostRaw) : 0;
+      if (oldExpiry !== newExpiry) {
+        state.cnh.paid = false;
+        state.cnh.paidDate = null;
+      }
+
+      saveState();
+      closeModal('vehicles-modal');
+      renderAll();
+      showToast(`Garagem atualizada (${state.vehicles.length} ${state.vehicles.length === 1 ? 'veículo' : 'veículos'})!`, 'success');
+    }
+
+    function renderFuelHistory() {
+      const toggleContainer = document.getElementById('fuel-view-toggle');
+      if (toggleContainer) toggleContainer.innerHTML = renderViewToggleHTML('fuel');
+
+      const container = document.getElementById('fuel-history-list');
+      const mode = (state.viewModes && state.viewModes.fuel) || 'cards';
+
+      // Group and sort chronologically/by KM per vehicle so each log compares to its true previous entry
+      const byVehicle = {};
+      state.fuelLogs.forEach(log => {
+        if (!byVehicle[log.vehicleId]) byVehicle[log.vehicleId] = [];
+        byVehicle[log.vehicleId].push(log);
+      });
+
+      const prevLogById = {};
+      Object.values(byVehicle).forEach(list => {
+        list.sort((a, b) => a.km - b.km || a.date.localeCompare(b.date));
+        for (let i = 1; i < list.length; i++) {
+          prevLogById[list[i].id] = list[i - 1];
+        }
+      });
+
+      const enriched = [...state.fuelLogs]
+        .sort((a, b) => b.date.localeCompare(a.date) || b.km - a.km)
+        .map(log => {
+          const v = getVehicle(log.vehicleId);
+          const prev = prevLogById[log.id];
+          let statusType = 'first'; // 'first' | 'same_km' | 'outlier' | 'valid'
+          let kml = null;
+          let costKm = null;
+
+          if (prev) {
+            const dist = log.km - prev.km;
+            if (dist <= 0) {
+              statusType = 'same_km';
+            } else {
+              kml = (dist / log.liters).toFixed(1);
+              costKm = (log.total / dist).toFixed(2);
+              statusType = dist > 2000 ? 'outlier' : 'valid';
+            }
+          }
+
+          return { log, v, statusType, kml, costKm };
+        });
+
+      if (enriched.length === 0) {
+        container.className = '';
+        container.innerHTML = `<p class="text-sm text-slate-400 bg-slate-800/50 p-4 rounded-xl border border-slate-800">Nenhum abastecimento registrado ainda.</p>`;
+        return;
+      }
+
+      if (mode === 'table') {
+        container.className = 'bg-slate-800/80 border border-slate-700/80 rounded-2xl overflow-hidden shadow-md';
+        container.innerHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-700/80 bg-slate-900/70 text-[11px] uppercase tracking-wider text-slate-400">
+                  <th class="py-3 px-3.5 font-semibold">Data</th>
+                  <th class="py-3 px-3.5 font-semibold">Veículo</th>
+                  <th class="py-3 px-3.5 font-semibold">Combustível</th>
+                  <th class="py-3 px-3.5 font-semibold text-right">KM Painel</th>
+                  <th class="py-3 px-3.5 font-semibold text-right">Litros</th>
+                  <th class="py-3 px-3.5 font-semibold text-right">Total</th>
+                  <th class="py-3 px-3.5 font-semibold text-right">Média</th>
+                  <th class="py-3 px-3.5 font-semibold text-right">R$/km</th>
+                  <th class="py-3 px-3.5 font-semibold text-right">Ação</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-700/60">
+                ${enriched.map(({ log, v, statusType, kml, costKm }) => {
+                  let avgCell = `<span class="text-xs text-slate-400">1º reg. base</span>`;
+                  let costCell = `<span class="text-xs text-slate-500">—</span>`;
+                  if (statusType === 'same_km') {
+                    avgCell = `<span class="px-2 py-0.5 rounded bg-slate-700/80 text-slate-300 text-[11px] font-semibold">Mesmo KM</span>`;
+                  } else if (statusType === 'outlier') {
+                    avgCell = `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[11px] font-bold" title="Salto acima de 2.000 km">${kml} km/L ⚠️</span>`;
+                    costCell = `<span class="text-xs text-slate-300">R$ ${costKm}</span>`;
+                  } else if (statusType === 'valid') {
+                    avgCell = `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-xs font-bold">${kml} km/L</span>`;
+                    costCell = `<span class="text-xs text-slate-300">R$ ${costKm}</span>`;
+                  }
+
+                  return `
+                    <tr class="hover:bg-slate-700/30 transition">
+                      <td class="py-3 px-3.5 text-slate-300 whitespace-nowrap">${formatDateBR(log.date)}</td>
+                      <td class="py-3 px-3.5 whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1.5 font-bold text-white">
+                          <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${v.color}"></span>
+                          ${v.name.split('(')[0].trim()}
+                        </span>
+                      </td>
+                      <td class="py-3 px-3.5 text-slate-300 whitespace-nowrap">${log.fuelType}</td>
+                      <td class="py-3 px-3.5 text-right font-mono text-slate-200 whitespace-nowrap">${formatKM(log.km)}</td>
+                      <td class="py-3 px-3.5 text-right text-slate-200 whitespace-nowrap">${log.liters} L</td>
+                      <td class="py-3 px-3.5 text-right font-bold text-white whitespace-nowrap">${formatBRL(log.total)}</td>
+                      <td class="py-3 px-3.5 text-right whitespace-nowrap">${avgCell}</td>
+                      <td class="py-3 px-3.5 text-right whitespace-nowrap">${costCell}</td>
+                      <td class="py-3 px-3.5 text-right whitespace-nowrap">
+                        <button onclick="deleteFuelLog('${log.id}')" class="text-xs text-slate-400 hover:text-red-400 font-medium transition">Excluir</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      container.className = 'grid grid-cols-1 md:grid-cols-2 gap-3';
+      container.innerHTML = enriched.slice(0, 12).map(({ log, v, statusType, kml, costKm }) => {
+        let consumptionBadge = `<span class="text-xs text-slate-400">1º registro base</span>`;
+        if (statusType === 'same_km') {
+          consumptionBadge = `<span class="px-2 py-0.5 rounded-md bg-slate-700/80 text-slate-300 font-semibold text-xs">Mesmo KM</span>`;
+        } else if (statusType === 'outlier') {
+          consumptionBadge = `
+            <span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 font-bold text-xs">${kml} km/L ⚠️</span>
+            <span class="text-xs text-slate-400">R$ ${costKm}/km (salto &gt; 2.000 km)</span>
+          `;
+        } else if (statusType === 'valid') {
+          consumptionBadge = `
+            <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-bold text-xs">${kml} km/L</span>
+            <span class="text-xs text-slate-400">R$ ${costKm}/km</span>
+          `;
+        }
+
+        return `
+          <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 flex items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${v.color}"></span>
+                <span class="font-bold text-sm text-white">${v.name}</span>
+                <span class="text-xs text-slate-400">• ${formatDateBR(log.date)}</span>
+              </div>
+              <div class="text-xs text-slate-300">
+                ${log.fuelType} • <strong>${log.liters} L</strong> • Painel: ${formatKM(log.km)}
+              </div>
+              <div class="flex items-center gap-2 pt-0.5">
+                ${consumptionBadge}
+              </div>
+            </div>
+            <div class="text-right flex flex-col items-end gap-2">
+              <span class="text-base font-extrabold text-white">${formatBRL(log.total)}</span>
+              <button onclick="deleteFuelLog('${log.id}')" title="Excluir" class="text-xs text-slate-500 hover:text-red-400 transition">Excluir</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMaintenanceList() {
+      const toggleContainer = document.getElementById('maint-view-toggle');
+      if (toggleContainer) toggleContainer.innerHTML = renderViewToggleHTML('maintenance');
+
+      const container = document.getElementById('maintenance-list');
+      const mode = (state.viewModes && state.viewModes.maintenance) || 'cards';
+      const sorted = [...state.maintenances].sort((a, b) => Number(b.active) - Number(a.active) || b.date.localeCompare(a.date));
+
+      if (sorted.length === 0) {
+        container.className = '';
+        container.innerHTML = `<p class="text-sm text-slate-400 bg-slate-800/50 p-4 rounded-xl border border-slate-800">Nenhuma manutenção registrada.</p>`;
+        return;
+      }
+
+      if (mode === 'table') {
+        container.className = 'bg-slate-800/80 border border-slate-700/80 rounded-2xl overflow-hidden shadow-md';
+        container.innerHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-700/80 bg-slate-900/70 text-[11px] uppercase tracking-wider text-slate-400">
+                  <th class="py-3 px-3.5 font-semibold">Data</th>
+                  <th class="py-3 px-3.5 font-semibold">Veículo</th>
+                  <th class="py-3 px-3.5 font-semibold">Serviço</th>
+                  <th class="py-3 px-3.5 font-semibold">Tipo</th>
+                  <th class="py-3 px-3.5 font-semibold text-right">KM Feita</th>
+                  <th class="py-3 px-3.5 font-semibold">Próxima / Status</th>
+                  <th class="py-3 px-3.5 font-semibold text-right">Valor</th>
+                  <th class="py-3 px-3.5 font-semibold text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-700/60">
+                ${sorted.map(m => {
+                  const v = getVehicle(m.vehicleId);
+                  let statusCell = `<span class="text-xs text-slate-400">Concluída</span>`;
+                  if (m.active && m.nextKm && m.nextKm > m.kmDone) {
+                    const kmLeft = m.nextKm - v.km;
+                    const totalInterval = m.nextKm - m.kmDone;
+                    const pct = Math.min(100, Math.round((Math.max(0, v.km - m.kmDone) / totalInterval) * 100));
+                    if (kmLeft <= 0) {
+                      statusCell = `<span class="px-2 py-0.5 rounded bg-red-500/15 text-red-400 text-[11px] font-bold">Vencida (${formatKM(m.nextKm)})</span>`;
+                    } else if (pct >= 80 || kmLeft <= 500) {
+                      statusCell = `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[11px] font-bold">Faltam ${kmLeft.toLocaleString('pt-BR')} km</span>`;
+                    } else {
+                      statusCell = `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[11px] font-semibold">Faltam ${kmLeft.toLocaleString('pt-BR')} km (${pct}%)</span>`;
+                    }
+                  }
+
+                  return `
+                    <tr class="hover:bg-slate-700/30 transition ${m.active ? '' : 'opacity-65'}">
+                      <td class="py-3 px-3.5 text-slate-300 whitespace-nowrap">${formatDateBR(m.date)}</td>
+                      <td class="py-3 px-3.5 whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1.5 font-bold text-white">
+                          <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${v.color}"></span>
+                          ${v.name.split('(')[0].trim()}
+                        </span>
+                      </td>
+                      <td class="py-3 px-3.5 font-semibold text-white">${m.item}</td>
+                      <td class="py-3 px-3.5 whitespace-nowrap">
+                        <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${m.type === 'Preventiva' ? 'bg-sky-500/15 text-sky-300' : 'bg-amber-500/15 text-amber-300'}">${m.type}</span>
+                      </td>
+                      <td class="py-3 px-3.5 text-right font-mono text-slate-200 whitespace-nowrap">${formatKM(m.kmDone)}</td>
+                      <td class="py-3 px-3.5 whitespace-nowrap">${statusCell}</td>
+                      <td class="py-3 px-3.5 text-right font-bold text-white whitespace-nowrap">${formatBRL(m.cost)}</td>
+                      <td class="py-3 px-3.5 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-2">
+                          ${m.active && m.nextKm ? `
+                            <button onclick="completeMaintenanceCycle('${m.id}')" class="px-2 py-1 rounded bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold transition">✓ Concluir</button>
+                          ` : ''}
+                          <button onclick="deleteMaintenance('${m.id}')" class="text-xs text-slate-400 hover:text-red-400 transition">Excluir</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      container.className = 'grid grid-cols-1 md:grid-cols-2 gap-3.5';
+      container.innerHTML = sorted.map(m => {
+        const v = getVehicle(m.vehicleId);
+        let progressHTML = '';
+
+        if (m.active && m.nextKm && m.nextKm > m.kmDone) {
+          const totalInterval = m.nextKm - m.kmDone;
+          const usedKm = Math.max(0, v.km - m.kmDone);
+          const pct = Math.min(100, Math.round((usedKm / totalInterval) * 100));
+          const kmLeft = m.nextKm - v.km;
+
+          let barColor = 'bg-emerald-500';
+          let textColor = 'text-emerald-400';
+          if (kmLeft <= 0) {
+            barColor = 'bg-red-500';
+            textColor = 'text-red-400';
+          } else if (pct >= 80 || kmLeft <= 500) {
+            barColor = 'bg-amber-500';
+            textColor = 'text-amber-400';
+          }
+
+          progressHTML = `
+            <div class="pt-2 space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-400">Uso: ${pct}% (${formatKM(v.km)} / ${formatKM(m.nextKm)})</span>
+                <span class="font-bold ${textColor}">${kmLeft <= 0 ? 'VENCIDA!' : `Faltam ${kmLeft.toLocaleString('pt-BR')} km`}</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+                <div class="h-full ${barColor} transition-all duration-500" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="bg-slate-800/85 border ${m.active ? 'border-slate-700' : 'border-slate-800 opacity-65'} rounded-2xl p-4 flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${v.color}"></span>
+                  <span class="text-xs font-bold text-slate-300">${v.name}</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-900 text-slate-400 border border-slate-700">${m.type}</span>
+                </div>
+                <span class="font-extrabold text-sm text-white">${formatBRL(m.cost)}</span>
+              </div>
+              <h4 class="font-bold text-white text-base mt-1.5">${m.item}</h4>
+              <p class="text-xs text-slate-400">Feita em ${formatDateBR(m.date)} aos ${formatKM(m.kmDone)}</p>
+              ${progressHTML}
+              ${m.active && m.nextKm && m.nextKm <= v.km ? `<button onclick="restartWithoutShame('maintenance','${m.id}')" class="mt-2 px-3 py-1.5 rounded-lg bg-sky-600/20 border border-sky-500/40 text-sky-300 text-xs font-semibold">Recomeçar de hoje</button>` : ''}
+            </div>
+
+            <div class="flex items-center justify-between pt-2 mt-1 border-t border-slate-700/50 text-xs">
+              ${m.active && m.nextKm ? `
+                <button onclick="completeMaintenanceCycle('${m.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 font-semibold transition">
+                  ✓ Concluir Ciclo
+                </button>
+              ` : `<span class="text-slate-500">Histórico concluído</span>`}
+              <button onclick="deleteMaintenance('${m.id}')" class="text-slate-500 hover:text-red-400 transition">Excluir</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDocsAndFines() {
+      // 1. CNH Card
+      const cnhDays = daysUntil(state.cnh.expiryDate);
+      const isCnhUrgent = cnhDays <= 30;
+      const cnhCost = Number(state.cnh.cost || 0);
+      const cnhContainer = document.getElementById('cnh-card-container');
+      cnhContainer.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-xl ${isCnhUrgent ? 'bg-red-500/20 text-red-400 border-red-500/40' : 'bg-sky-500/15 text-sky-400 border-sky-500/30'} border flex items-center justify-center font-extrabold text-sm shrink-0">
+              CNH
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="font-bold text-white text-base">Carteira Nacional de Habilitação (Cat. ${state.cnh.category})</h3>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isCnhUrgent ? 'bg-red-500/20 text-red-400' : 'bg-emerald-500/15 text-emerald-400'}">
+                  ${cnhDays < 0 ? `Vencida há ${Math.abs(cnhDays)} dias` : `${cnhDays} dias restantes`}
+                </span>
+                ${state.cnh.paid ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">✓ Renovação Paga</span>` : ''}
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Validade: <strong class="text-slate-200">${formatDateBR(state.cnh.expiryDate)}</strong>
+                ${cnhCost > 0 ? ` • Taxa estimada: <strong class="text-slate-200">${formatBRL(cnhCost)}</strong>` : ''}
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${!state.cnh.paid && cnhCost > 0 ? `
+              <button onclick="markCnhPaid()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition active:scale-95">
+                ✓ Marcar Taxa Paga
+              </button>
+            ` : ''}
+            <button onclick="openVehiclesModal()" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-white transition">
+              Editar CNH
+            </button>
+          </div>
+        </div>
+      `;
+
+      // 2. Annual Docs List (includes CNH row when in Table mode)
+      const docsToggle = document.getElementById('docs-view-toggle');
+      if (docsToggle) docsToggle.innerHTML = renderViewToggleHTML('docs');
+
+      const docsList = document.getElementById('docs-list');
+      const docsMode = (state.viewModes && state.viewModes.docs) || 'cards';
+      const sortedDocs = [...state.documents].sort((a, b) => Number(Boolean(a.paid)) - Number(Boolean(b.paid)) || a.dueDate.localeCompare(b.dueDate));
+
+      if (docsMode === 'table') {
+        docsList.className = 'bg-slate-800/80 border border-slate-700/80 rounded-2xl overflow-hidden shadow-md';
+        const cnhRowHTML = `
+          <tr class="hover:bg-slate-700/30 transition bg-sky-950/15">
+            <td class="py-3 px-3 whitespace-nowrap">
+              <span class="font-bold text-sky-300">CNH (${state.cnh.category})</span>
+            </td>
+            <td class="py-3 px-3 font-semibold text-white whitespace-nowrap">Habilitação</td>
+            <td class="py-3 px-3 text-slate-300 whitespace-nowrap">${formatDateBR(state.cnh.expiryDate)}</td>
+            <td class="py-3 px-3 text-right font-bold text-white whitespace-nowrap">${cnhCost > 0 ? formatBRL(cnhCost) : '—'}</td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              ${state.cnh.paid
+                ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">✓ Paga</span>`
+                : `<span class="px-2 py-0.5 rounded ${isCnhUrgent ? 'bg-red-500/20 text-red-400' : 'bg-slate-700 text-slate-200'} text-[11px] font-semibold">${cnhDays < 0 ? 'Vencida' : `${cnhDays}d`}</span>`
+              }
+            </td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              ${!state.cnh.paid && cnhCost > 0
+                ? `<button onclick="markCnhPaid()" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition">✓ Pago</button>`
+                : `<button onclick="openVehiclesModal()" class="text-xs text-sky-400 hover:underline">Editar</button>`
+              }
+            </td>
+          </tr>
+        `;
+
+        docsList.innerHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-700/80 bg-slate-900/70 text-[10px] uppercase tracking-wider text-slate-400">
+                  <th class="py-2.5 px-3 font-semibold">Veículo</th>
+                  <th class="py-2.5 px-3 font-semibold">Doc</th>
+                  <th class="py-2.5 px-3 font-semibold">Vencimento</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">Valor</th>
+                  <th class="py-2.5 px-3 font-semibold">Status</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-700/60">
+                ${cnhRowHTML}
+                ${sortedDocs.map(doc => {
+                  const v = getVehicle(doc.vehicleId);
+                  const days = daysUntil(doc.dueDate);
+                  const isPaid = Boolean(doc.paid);
+                  const isOverdue = !isPaid && days < 0;
+                  const isAlert = !isPaid && days <= 30;
+                  const hasValue = Number(doc.value) > 0;
+
+                  let statusBadge = `<span class="px-2 py-0.5 rounded bg-slate-700/80 text-slate-300 text-[11px]">${days}d</span>`;
+                  if (isPaid) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">✓ Pago</span>`;
+                  } else if (isOverdue) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded bg-red-500/20 text-red-400 text-[11px] font-bold">Vencido</span>`;
+                  } else if (isAlert) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[11px] font-bold">${days}d</span>`;
+                  }
+
+                  return `
+                    <tr class="hover:bg-slate-700/30 transition">
+                      <td class="py-3 px-3 whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1.5 font-bold text-white">
+                          <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${v.color}"></span>
+                          ${v.name.split('(')[0].trim()}
+                        </span>
+                      </td>
+                      <td class="py-3 px-3 font-semibold text-slate-200 whitespace-nowrap">${doc.type}</td>
+                      <td class="py-3 px-3 text-slate-300 whitespace-nowrap">${formatDateBR(doc.dueDate)}</td>
+                      <td class="py-3 px-3 text-right font-bold text-white whitespace-nowrap">${hasValue ? formatBRL(doc.value) : '—'}</td>
+                      <td class="py-3 px-3 whitespace-nowrap">${statusBadge}</td>
+                      <td class="py-3 px-3 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-2">
+                          ${!isPaid ? `
+                            <button onclick="markDocPaid('${doc.id}')" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition">✓ Pago</button>
+                          ` : `
+                            <button onclick="renewNextYearDoc('${doc.id}')" class="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-sky-300 text-[11px] font-semibold transition">↻ Próx. Ano</button>
+                          `}
+                          <button onclick="deleteDoc('${doc.id}')" class="text-slate-400 hover:text-red-400 transition">Excluir</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (sortedDocs.length === 0) {
+        docsList.className = 'space-y-2.5';
+        docsList.innerHTML = `<p class="text-xs text-slate-400 bg-slate-800/50 p-4 rounded-xl">Nenhum documento cadastrado.</p>`;
+      } else {
+        docsList.className = 'space-y-2.5';
+        docsList.innerHTML = sortedDocs.map(doc => {
+          const v = getVehicle(doc.vehicleId);
+          const days = daysUntil(doc.dueDate);
+          const isPaid = Boolean(doc.paid);
+          const isAlert = !isPaid && days <= 30;
+          const isOverdue = !isPaid && days < 0;
+          const hasValue = Number(doc.value) > 0;
+
+          return `
+            <div class="bg-slate-800/90 border ${isPaid ? 'border-emerald-500/35 bg-slate-800/60' : isOverdue ? 'border-red-500/70' : isAlert ? 'border-amber-500/60' : 'border-slate-700'} rounded-xl p-4 flex items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-sm text-white">${doc.type}</span>
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-900" style="color: ${v.color}">${v.name.split('(')[0].trim()}</span>
+                  ${isPaid ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold">✓ Pago${doc.paidDate ? ' em ' + formatDateBR(doc.paidDate) : ''}</span>` : ''}
+                </div>
+                <p class="text-xs ${isPaid ? 'text-slate-400' : isOverdue ? 'text-red-400 font-bold' : isAlert ? 'text-amber-400 font-semibold' : 'text-slate-400'}">
+                  ${isPaid
+                    ? `Vencimento original: ${formatDateBR(doc.dueDate)}`
+                    : `Vence em ${formatDateBR(doc.dueDate)} (${isOverdue ? `Vencido há ${Math.abs(days)}d` : `faltam ${days} dias`})`
+                  }
+                </p>
+                ${hasValue ? `<p class="text-sm font-extrabold text-white">${formatBRL(doc.value)}</p>` : `<p class="text-xs text-slate-500 italic">Sem valor informado</p>`}
+              </div>
+              <div class="flex flex-col items-end gap-2 shrink-0">
+                ${!isPaid ? `
+                  <button onclick="markDocPaid('${doc.id}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition active:scale-95">
+                    ✓ Marcar como Pago
+                  </button>
+                ` : `
+                  <button onclick="renewNextYearDoc('${doc.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-sky-300 text-[11px] font-semibold transition">
+                    ↻ Agendar Próx. Ano
+                  </button>
+                `}
+                <button onclick="deleteDoc('${doc.id}')" class="text-[11px] text-slate-500 hover:text-red-400">Excluir</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 3. Fines List
+      const finesToggle = document.getElementById('fines-view-toggle');
+      if (finesToggle) finesToggle.innerHTML = renderViewToggleHTML('fines');
+
+      const finesList = document.getElementById('fines-list');
+      const finesMode = (state.viewModes && state.viewModes.fines) || 'cards';
+      const sortedFines = [...state.fines].sort((a, b) => Number(a.paid) - Number(b.paid) || a.discountDue.localeCompare(b.discountDue));
+
+      if (sortedFines.length === 0) {
+        finesList.className = 'space-y-2.5';
+        finesList.innerHTML = `<p class="text-xs text-emerald-400/90 bg-emerald-950/20 border border-emerald-500/20 p-4 rounded-xl">🎉 Nenhuma multa registrada! Direção exemplar.</p>`;
+      } else if (finesMode === 'table') {
+        finesList.className = 'bg-slate-800/80 border border-slate-700/80 rounded-2xl overflow-hidden shadow-md';
+        finesList.innerHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-700/80 bg-slate-900/70 text-[10px] uppercase tracking-wider text-slate-400">
+                  <th class="py-2.5 px-3 font-semibold">Veículo</th>
+                  <th class="py-2.5 px-3 font-semibold">Infração</th>
+                  <th class="py-2.5 px-3 font-semibold">Limite SNE</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">Integral</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">c/ SNE</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-700/60">
+                ${sortedFines.map(fn => {
+                  const v = getVehicle(fn.vehicleId);
+                  const days = daysUntil(fn.discountDue);
+                  const sneValue = fn.value * 0.6;
+                  return `
+                    <tr class="hover:bg-slate-700/30 transition ${fn.paid ? 'opacity-65' : ''}">
+                      <td class="py-3 px-3 whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1.5 font-bold text-white">
+                          <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${v.color}"></span>
+                          ${v.name.split('(')[0].trim()}
+                        </span>
+                      </td>
+                      <td class="py-3 px-3 text-slate-200 max-w-[160px] truncate" title="${fn.desc}">${fn.desc}</td>
+                      <td class="py-3 px-3 whitespace-nowrap">
+                        ${fn.paid
+                          ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">✓ Paga</span>`
+                          : `<span class="text-amber-300 font-semibold">${formatDateBR(fn.discountDue)} (${days >= 0 ? days + 'd' : 'exp.'})</span>`
+                        }
+                      </td>
+                      <td class="py-3 px-3 text-right font-bold text-white whitespace-nowrap">${formatBRL(fn.value)}</td>
+                      <td class="py-3 px-3 text-right font-bold text-emerald-400 whitespace-nowrap">${formatBRL(sneValue)}</td>
+                      <td class="py-3 px-3 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-2">
+                          ${!fn.paid ? `
+                            <button onclick="markFinePaid('${fn.id}')" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition">✓ Paga</button>
+                          ` : ''}
+                          <button onclick="deleteFine('${fn.id}')" class="text-slate-400 hover:text-red-400 transition">Excluir</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        finesList.className = 'space-y-2.5';
+        finesList.innerHTML = sortedFines.map(fn => {
+          const v = getVehicle(fn.vehicleId);
+          const days = daysUntil(fn.discountDue);
+          const sneValue = fn.value * 0.6; // 40% SNE reference
+
+          return `
+            <div class="bg-slate-800/90 border ${fn.paid ? 'border-slate-800 opacity-60' : 'border-amber-500/50'} rounded-xl p-4 flex items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold px-2 py-0.5 rounded bg-slate-900" style="color: ${v.color}">${v.name.split('(')[0].trim()}</span>
+                  ${fn.paid
+                    ? `<span class="text-xs font-bold text-emerald-400">✓ Paga</span>`
+                    : `<span class="text-xs font-bold text-amber-400">Desconto até ${formatDateBR(fn.discountDue)} (${days >= 0 ? days + 'd' : 'expirado'})</span>`
+                  }
+                </div>
+                <h5 class="text-sm font-bold text-white">${fn.desc}</h5>
+                <p class="text-xs text-slate-300">
+                  Integral: <strong>${formatBRL(fn.value)}</strong> • Com 40% SNE: <strong class="text-emerald-400">${formatBRL(sneValue)}</strong>
+                </p>
+              </div>
+              <div class="flex flex-col items-end gap-2 shrink-0">
+                ${!fn.paid ? `
+                  <button onclick="markFinePaid('${fn.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition active:scale-95">
+                    ✓ Marcar Paga
+                  </button>
+                ` : ''}
+                <button onclick="deleteFine('${fn.id}')" class="text-[11px] text-slate-500 hover:text-red-400">Excluir</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    /**
+     * USER INTERACTIONS & FORM HANDLERS
+     */
+    function finishOnboarding(event) {
+      event.preventDefault();
+      const type = document.getElementById('welcome-type').value;
+      const name = document.getElementById('welcome-name').value.trim();
+      const km = parseSmartKm(document.getElementById('welcome-km').value);
+      if (!name || !Number.isFinite(km) || km < 0) { showToast('Confira o nome e a quilometragem do veículo.', 'error'); return; }
+      const id = 'vehicle_' + Date.now();
+      state.vehicles = [{ id, type, name, plate: 'Não informado', km, color: type === 'car' ? '#38bdf8' : '#a855f7' }];
+      state.selectedFuelVehicle = id; state.selectedMaintVehicle = id;
+      const oilKm = parseSmartKm(document.getElementById('welcome-oil-km').value);
+      const oilDate = document.getElementById('welcome-oil-date').value || getTodayISO();
+      if (document.getElementById('welcome-oil-unknown').checked || (!Number.isFinite(oilKm) && !document.getElementById('welcome-oil-date').value)) {
+        state.maintenances.push({ id: 'oil_' + Date.now(), vehicleId: id, item: 'Troca de Óleo + Filtro (lembrete preventivo)', type: 'Preventiva', date: getTodayISO(), kmDone: km, nextKm: km + 5000, cost: 0, active: true });
+      } else {
+        const referenceKm = Number.isFinite(oilKm) ? oilKm : km;
+        state.maintenances.push({ id: 'oil_' + Date.now(), vehicleId: id, item: 'Troca de Óleo + Filtro', type: 'Preventiva', date: oilDate, kmDone: referenceKm, nextKm: referenceKm + 5000, cost: 0, active: true });
+      }
+      firstAccess = false; saveState();
+      document.getElementById('welcome-screen').classList.add('hidden');
+      renderAll(); showToast('Sua garagem está pronta. Um passo de cada vez!', 'success');
+    }
+
+    function loadDemoData() {
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      firstAccess = false; saveState();
+      document.getElementById('welcome-screen').classList.add('hidden');
+      renderAll(); showToast('Modo demonstração carregado!', 'success');
+    }
+
+    function toggleQuickFab() {
+      document.getElementById('quick-fab-menu').classList.toggle('hidden');
+    }
+    function quickAction(action) {
+      document.getElementById('quick-fab-menu').classList.add('hidden');
+      if (action === 'fuel') {
+        switchTab('fuel');
+        document.getElementById('fuel-km').focus();
+      } else if (action === 'maintenance') {
+        switchTab('maintenance');
+        document.getElementById('maint-item').focus();
+      } else {
+        const selected = state.selectedFuelVehicle || (state.vehicles[0] && state.vehicles[0].id);
+        if (selected) openQuickKmModal(selected);
+        else showToast('Cadastre seu veículo para atualizar o KM.', 'warning');
+      }
+    }
+
+    function restartWithoutShame(type, id) {
+      if (type === 'maintenance') {
+        const m = state.maintenances.find(item => item.id === id);
+        if (!m) return;
+        const v = getVehicle(m.vehicleId);
+        const interval = Math.max(500, Number(m.nextKm) - Number(m.kmDone)) || 5000;
+        m.date = getTodayISO(); m.kmDone = Number(v.km) || 0; m.nextKm = m.kmDone + interval; m.active = true;
+      } else if (type === 'document') {
+        const doc = state.documents.find(item => item.id === id);
+        if (!doc) return;
+        doc.dueDate = addDaysISO(365); doc.paid = false; doc.paidDate = null;
+      }
+      saveState(); renderAll(); showToast('Recomeço registrado. Daqui para frente, no seu ritmo. 💙', 'success');
+    }
+
+    async function enableBrowserReminders() {
+      if (!('Notification' in window)) { showToast('Este navegador não oferece notificações.', 'warning'); return; }
+      const permission = await Notification.requestPermission();
+      if (permission === 'granted') {
+        new Notification('Minha Garagem', { body: 'Lembretes do navegador ativados neste dispositivo.' });
+        showToast('Permissão de notificações ativada!', 'success');
+      } else showToast('Permissão não concedida. Você pode alterar isso nas configurações do navegador.', 'warning');
+    }
+
+    function setupPWA() {
+      const iconCanvas = document.createElement('canvas');
+      iconCanvas.width = iconCanvas.height = 512;
+      const ctx = iconCanvas.getContext('2d');
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 512, 512);
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.roundRect(48, 48, 416, 416, 96); ctx.fill();
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 270px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('M', 256, 270);
+      const iconData = iconCanvas.toDataURL('image/png');
+      const manifest = {
+        name: 'Minha Garagem — Gestão Neuro-Amigável', short_name: 'Minha Garagem',
+        start_url: location.href.split('#')[0], display: 'standalone',
+        background_color: '#0f172a', theme_color: '#0f172a',
+        lang: 'pt-BR', icons: [
+          { src: iconData, sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: iconData, sizes: '192x192', type: 'image/png', purpose: 'any' }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const manifestUrl = URL.createObjectURL(blob);
+      let link = document.getElementById('dynamic-manifest');
+      if (!link) { link = document.createElement('link'); link.id = 'dynamic-manifest'; link.rel = 'manifest'; document.head.appendChild(link); }
+      link.href = manifestUrl;
+      // Service Workers exigem um arquivo JS same-origin (não podem ser registrados via Blob).
+      // Coloque o arquivo sw.js fornecido junto deste HTML para habilitar instalação/offline.
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+
+    function switchTab(tabName) {
+      ['dashboard', 'fuel', 'maintenance', 'docs'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+        document.getElementById(`tab-${t}`).classList.toggle('active', t === tabName);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function selectFormVehicle(formType, vehicleId) {
+      if (formType === 'fuel') {
+        state.selectedFuelVehicle = vehicleId;
+        const v = getVehicle(vehicleId);
+        document.getElementById('fuel-km').placeholder = `Atual: ${v.km}`;
+      } else {
+        state.selectedMaintVehicle = vehicleId;
+        const v = getVehicle(vehicleId);
+        document.getElementById('maint-km').value = v.km;
+      }
+      renderVehicleSelectors();
+    }
+
+    function selectFuelType(type, btnEl) {
+      document.getElementById('fuel-type').value = type;
+      document.querySelectorAll('.fuel-chip').forEach(b => b.classList.remove('chip-active'));
+      btnEl.classList.add('chip-active');
+    }
+
+    function applyMaintPreset(itemName, kmInterval, type) {
+      document.getElementById('maint-item').value = itemName;
+      document.getElementById('maint-type').value = type;
+      const currentKm = Number(document.getElementById('maint-km').value) || getVehicle(state.selectedMaintVehicle).km;
+      document.getElementById('maint-km').value = currentKm;
+      document.getElementById('maint-next-km').value = currentKm + kmInterval;
+      showToast(`Atalho aplicado: ${itemName} (+${kmInterval.toLocaleString('pt-BR')} km)`, 'warning');
+    }
+
+    function handleAddFuel(e) {
+      e.preventDefault();
+      const vehicleId = state.selectedFuelVehicle;
+      const v = getVehicle(vehicleId);
+      const km = parseSmartKm(document.getElementById('fuel-km').value);
+      const liters = Number(document.getElementById('fuel-liters').value);
+      const total = Number(document.getElementById('fuel-total').value);
+      const date = document.getElementById('fuel-date').value || getTodayISO();
+      const fuelType = document.getElementById('fuel-type').value;
+
+      if (isNaN(km) || km < 0) {
+        showToast('Informe um valor válido de KM no painel (ex: 45200 ou 45.200).', 'error');
+        return;
+      }
+
+      const entry = {
+        id: 'f_' + Date.now(),
+        vehicleId,
+        date,
+        km,
+        liters,
+        total,
+        fuelType
+      };
+
+      // Check against existing fuel logs & odometer for anomalies
+      const vehicleLogs = state.fuelLogs
+        .filter(f => f.vehicleId === vehicleId)
+        .sort((a, b) => a.km - b.km || a.date.localeCompare(b.date));
+      const lastLog = vehicleLogs.length > 0 ? vehicleLogs[vehicleLogs.length - 1] : null;
+      const referenceKm = lastLog ? lastLog.km : v.km;
+
+      if (referenceKm > 0 && km <= referenceKm) {
+        pendingFuelEntry = entry;
+        showFuelKmWarning(
+          `O KM informado (${formatKM(km)}) é ${km === referenceKm ? 'igual ao' : 'menor que o'} último registrado (${formatKM(referenceKm)}). Isso marcará "Mesmo KM" e não entrará na média de consumo.`
+        );
+        return;
+      }
+
+      if (lastLog && (km - lastLog.km) > 2000) {
+        const diff = km - lastLog.km;
+        const projectedAvg = (diff / liters).toFixed(1);
+        pendingFuelEntry = entry;
+        showFuelKmWarning(
+          `Salto atípico de ${diff.toLocaleString('pt-BR')} km desde o último abastecimento (${formatKM(lastLog.km)} → ${formatKM(km)}), gerando ${projectedAvg} km/L. Verifique se não faltou ou sobrou um zero.`
+        );
+        return;
+      }
+
+      commitFuelEntry(entry);
+    }
+
+    function showFuelKmWarning(msg) {
+      document.getElementById('fuel-km-warning-text').textContent = msg;
+      document.getElementById('fuel-km-warning').classList.remove('hidden');
+    }
+
+    function dismissFuelWarning() {
+      pendingFuelEntry = null;
+      document.getElementById('fuel-km-warning').classList.add('hidden');
+      document.getElementById('fuel-km').focus();
+    }
+
+    function confirmFuelSaveAnyway() {
+      if (!pendingFuelEntry) return;
+      const entry = pendingFuelEntry;
+      pendingFuelEntry = null;
+      document.getElementById('fuel-km-warning').classList.add('hidden');
+      commitFuelEntry(entry);
+    }
+
+    function commitFuelEntry(entry) {
+      const v = getVehicle(entry.vehicleId);
+      if (entry.km > v.km) {
+        v.km = entry.km;
+      }
+
+      state.fuelLogs.push(entry);
+      saveState();
+      renderAll();
+
+      document.getElementById('fuel-km').value = '';
+      document.getElementById('fuel-liters').value = '';
+      document.getElementById('fuel-total').value = '';
+      document.getElementById('fuel-km-warning').classList.add('hidden');
+
+      showToast(`Abastecimento salvo! Hodômetro do ${v.name.split('(')[0].trim()} atualizado.`, 'success');
+    }
+
+    function deleteFuelLog(id) {
+      state.fuelLogs = state.fuelLogs.filter(f => f.id !== id);
+      saveState();
+      renderAll();
+      showToast('Registro de combustível removido.', 'warning');
+    }
+
+    function handleAddMaintenance(e) {
+      e.preventDefault();
+      const vehicleId = state.selectedMaintVehicle;
+      const v = getVehicle(vehicleId);
+      const item = document.getElementById('maint-item').value.trim();
+      const type = document.getElementById('maint-type').value;
+      const kmDone = Number(document.getElementById('maint-km').value);
+      const nextKmRaw = document.getElementById('maint-next-km').value;
+      const nextKm = nextKmRaw ? Number(nextKmRaw) : null;
+      const cost = Number(document.getElementById('maint-cost').value);
+      const date = document.getElementById('maint-date').value || getTodayISO();
+
+      if (kmDone > v.km) {
+        v.km = kmDone;
+      }
+
+      state.maintenances.push({
+        id: 'm_' + Date.now(),
+        vehicleId,
+        item,
+        type,
+        date,
+        kmDone,
+        nextKm,
+        cost,
+        active: Boolean(nextKm)
+      });
+
+      saveState();
+      renderAll();
+
+      document.getElementById('maint-item').value = '';
+      document.getElementById('maint-next-km').value = '';
+      document.getElementById('maint-cost').value = '';
+
+      showToast(`Manutenção "${item}" registrada! Veículo bem cuidado.`, 'success');
+    }
+
+    function completeMaintenanceCycle(id) {
+      const m = state.maintenances.find(item => item.id === id);
+      if (m) {
+        m.active = false;
+        saveState();
+        renderAll();
+        showToast('Ciclo concluído! Pendência removida dos alertas.', 'success');
+      }
+    }
+
+    function deleteMaintenance(id) {
+      state.maintenances = state.maintenances.filter(m => m.id !== id);
+      saveState();
+      renderAll();
+      showToast('Manutenção removida.', 'warning');
+    }
+
+    function handleAddDoc(e) {
+      e.preventDefault();
+      const vehicleId = document.getElementById('doc-vehicle').value;
+      const type = document.getElementById('doc-type').value;
+      const dueDate = document.getElementById('doc-due').value;
+      const rawVal = document.getElementById('doc-value').value;
+      const value = rawVal ? Number(rawVal) : 0;
+      const paidNow = document.getElementById('doc-paid-now').checked;
+
+      state.documents.push({
+        id: 'd_' + Date.now(),
+        vehicleId,
+        type,
+        dueDate,
+        value,
+        paid: paidNow,
+        paidDate: paidNow ? getTodayISO() : null
+      });
+
+      saveState();
+      renderAll();
+      document.getElementById('doc-value').value = '';
+      document.getElementById('doc-paid-now').checked = false;
+      showToast(
+        paidNow && value > 0
+          ? `${type} registrado como pago e somado aos gastos do mês!`
+          : `${type} adicionado à agenda anual!`,
+        'success'
+      );
+    }
+
+    function markDocPaid(id) {
+      const doc = state.documents.find(d => d.id === id);
+      if (doc) {
+        doc.paid = true;
+        doc.paidDate = getTodayISO();
+        saveState();
+        renderAll();
+        const extraMsg = Number(doc.value) > 0 ? ` (${formatBRL(doc.value)} incluído no gasto do mês)` : '';
+        showToast(`${doc.type} marcado como Pago!${extraMsg}`, 'success');
+      }
+    }
+
+    function renewNextYearDoc(id) {
+      const doc = state.documents.find(d => d.id === id);
+      if (doc) {
+        const [y, m, d] = doc.dueDate.split('-').map(Number);
+        doc.dueDate = `${y + 1}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        doc.paid = false;
+        doc.paidDate = null;
+        saveState();
+        renderAll();
+        showToast(`Novo ciclo de ${doc.type} agendado para ${y + 1}!`, 'success');
+      }
+    }
+
+    function markCnhPaid() {
+      state.cnh.paid = true;
+      state.cnh.paidDate = getTodayISO();
+      saveState();
+      renderAll();
+      showToast(`Renovação da CNH marcada como paga (${formatBRL(state.cnh.cost)})!`, 'success');
+    }
+
+    function deleteDoc(id) {
+      state.documents = state.documents.filter(d => d.id !== id);
+      saveState();
+      renderAll();
+      showToast('Documento removido.', 'warning');
+    }
+
+    function handleAddFine(e) {
+      e.preventDefault();
+      const vehicleId = document.getElementById('fine-vehicle').value;
+      const desc = document.getElementById('fine-desc').value.trim();
+      const value = Number(document.getElementById('fine-value').value);
+      const date = document.getElementById('fine-date').value || getTodayISO();
+      const discountDue = document.getElementById('fine-discount-due').value;
+
+      state.fines.push({
+        id: 'fn_' + Date.now(),
+        vehicleId,
+        desc,
+        date,
+        value,
+        discountDue,
+        paid: false,
+        paidDate: null
+      });
+
+      saveState();
+      renderAll();
+      document.getElementById('fine-desc').value = '';
+      document.getElementById('fine-value').value = '';
+      showToast('Multa registrada. Você será avisado antes do prazo de desconto.', 'warning');
+    }
+
+    function markFinePaid(id) {
+      const fn = state.fines.find(f => f.id === id);
+      if (fn) {
+        fn.paid = true;
+        fn.paidDate = getTodayISO();
+        saveState();
+        renderAll();
+        showToast('Multa quitada! Menos uma preocupação na cabeça.', 'success');
+      }
+    }
+
+    function deleteFine(id) {
+      state.fines = state.fines.filter(f => f.id !== id);
+      saveState();
+      renderAll();
+      showToast('Registro de multa removido.', 'warning');
+    }
+
+    /**
+     * MODALS: QUICK KM, VEHICLES SETTINGS, BACKUP
+     */
+    function openQuickKmModal(vehicleId) {
+      const v = getVehicle(vehicleId);
+      document.getElementById('km-modal-vehicle-id').value = v.id;
+      document.getElementById('km-modal-title').textContent = `Atualizar KM • ${v.name}`;
+      document.getElementById('km-modal-subtitle').textContent = `Hodômetro atual: ${formatKM(v.km)}`;
+      const input = document.getElementById('km-modal-input');
+      input.value = v.km;
+      document.getElementById('km-modal').classList.remove('hidden');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function saveQuickKm(e) {
+      e.preventDefault();
+      const id = document.getElementById('km-modal-vehicle-id').value;
+      const newKm = parseSmartKm(document.getElementById('km-modal-input').value);
+      if (!Number.isFinite(newKm) || newKm < 0) { showToast('Informe uma quilometragem válida.', 'error'); return; }
+      const v = getVehicle(id);
+      v.km = newKm;
+      saveState();
+      closeModal('km-modal');
+      renderAll();
+      showToast(`KM do ${v.name.split('(')[0].trim()} atualizado para ${formatKM(newKm)}!`, 'success');
+    }
+
+    function openBackupModal() {
+      resetConfirmStep = false;
+      document.getElementById('reset-demo-btn').textContent = 'Limpar tudo (Zerar dados)';
+      document.getElementById('backup-modal').classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function exportBackupJSON() {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `minha-garagem-backup-${getTodayISO()}.json`;
+      document.body.appendChild(a);
