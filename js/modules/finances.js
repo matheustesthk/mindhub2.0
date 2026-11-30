@@ -37,7 +37,7 @@ function renderFinances() {
     });
 
     const ctx = document.getElementById('finance-chart-main');
-    if (ctx) {
+    if (ctx && typeof Chart !== 'undefined') {
         const categories = {};
         monthFinances.filter(f => f.type === 'expense').forEach(f => {
             categories[f.category] = (categories[f.category] || 0) + f.amount;
