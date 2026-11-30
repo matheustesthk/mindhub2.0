@@ -182,3 +182,9 @@ html.light ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
 
 /* Keep tab and modal visibility reliable even when the Tailwind CDN is unavailable. */
 .hidden { display: none !important; }
+
+/* The desktop sidebar intentionally carries both hidden and md:flex classes.
+   Restore it at desktop widths while preserving its mobile toggle behavior. */
+@media (min-width: 768px) {
+    #sidebar.hidden { display: flex !important; }
+}
