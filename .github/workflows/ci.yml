@@ -29,3 +29,13 @@ jobs:
           set -e
           find js -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
           node --check sw.js
+          python - <<'PY'
+          import pathlib, re
+          html = pathlib.Path('garagem/index.html').read_text(encoding='utf-8')
+          assert html.rstrip().endswith('</html>'), 'garagem/index.html está incompleto'
+          scripts = re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>', html, re.S)
+          for index, script in enumerate(scripts):
+              if script.strip():
+                  pathlib.Path(f'/tmp/garage-inline-{index}.js').write_text(script, encoding='utf-8')
+          PY
+          for file in /tmp/garage-inline-*.js; do node --check "$file"; done

@@ -76,7 +76,60 @@
     .toast-enter {
       animation: slideUpFade 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+  
+    /* MindHub theme bridge: keep the embedded garage visually aligned with the host app. */
+    html.light { color-scheme: light; }
+    html.light body { background-color: #F4F5F7 !important; color: #1E293B !important; }
+    html.light header { background-color: rgba(255,255,255,.94) !important; border-color: #E2E8F0 !important; }
+    html.light [class*="bg-slate-950"] { background-color: #EEF2F6 !important; }
+    html.light [class*="bg-slate-900"] { background-color: #F8FAFC !important; }
+    html.light [class*="bg-slate-850"],
+    html.light [class*="bg-slate-800"] { background-color: #FFFFFF !important; }
+    html.light [class*="bg-slate-700"] { background-color: #E9EEF4 !important; }
+    html.light [class*="border-slate-800"],
+    html.light [class*="border-slate-700"],
+    html.light [class*="border-slate-600"] { border-color: #E2E8F0 !important; }
+    html.light .text-white,
+    html.light .text-slate-100 { color: #1E293B !important; }
+    html.light .text-slate-200 { color: #334155 !important; }
+    html.light .text-slate-300 { color: #475569 !important; }
+    html.light .text-slate-400 { color: #64748B !important; }
+    html.light input,
+    html.light select,
+    html.light textarea { background-color: #FFFFFF !important; color: #1E293B !important; border-color: #CBD5E1 !important; color-scheme: light; }
+    html.light input::placeholder,
+    html.light textarea::placeholder { color: #94A3B8 !important; opacity: 1; }
+    html.light button.text-white,
+    html.light .bg-sky-600.text-white,
+    html.light .bg-emerald-600.text-white,
+    html.light .bg-red-600.text-white { color: #FFFFFF !important; }
+    html.light .tab-btn.active { background-color: #E0F2FE !important; color: #0F172A !important; border-color: #38BDF8 !important; box-shadow: 0 2px 8px rgba(15,23,42,.08); }
+    html.light .vehicle-btn-active { background-color: #E0F2FE !important; border-color: #0284C7 !important; box-shadow: 0 0 0 2px rgba(2,132,199,.15); }
+    html.light ::-webkit-scrollbar-track { background: #F8FAFC; }
+    html.light ::-webkit-scrollbar-thumb { background: #CBD5E1; }
+    html.light ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
   </style>
+
+  <script>
+    (function syncMindHubTheme() {
+      const key = 'mindhub_theme';
+      function apply(theme) {
+        const isLight = theme === 'light';
+        document.documentElement.classList.toggle('light', isLight);
+        document.documentElement.classList.toggle('dark', !isLight);
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = isLight ? '#F4F5F7' : '#0f172a';
+      }
+      try { apply(localStorage.getItem(key) || 'dark'); } catch (error) { apply('dark'); }
+      window.addEventListener('storage', event => {
+        if (event.key === key) apply(event.newValue || 'dark');
+      });
+      window.addEventListener('message', event => {
+        if (event.origin === location.origin && event.data?.type === 'mindhub-theme') apply(event.data.theme);
+      });
+    })();
+  </script>
 </head>
 <body class="min-h-screen bg-slate-900 text-slate-100 pb-24 md:pb-12 selection:bg-sky-500 selection:text-white">
 
