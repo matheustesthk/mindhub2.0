@@ -2848,3 +2848,95 @@
       a.href = url;
       a.download = `minha-garagem-backup-${getTodayISO()}.json`;
       document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON baixado com sucesso!', 'success');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported.vehicles || !Array.isArray(imported.vehicles)) {
+            throw new Error('Formato inválido');
+          }
+          state = imported;
+          saveState();
+          closeModal('backup-modal');
+          renderAll();
+          showToast('Backup restaurado! Todos os seus veículos foram carregados.', 'success');
+        } catch (err) {
+          showToast('Arquivo de backup inválido. Selecione um .json válido.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function handleResetConfirm() {
+      const btn = document.getElementById('reset-demo-btn');
+      if (!resetConfirmStep) {
+        resetConfirmStep = true;
+        btn.textContent = 'Clique novamente para confirmar limpeza!';
+        return;
+      }
+      state = {
+        vehicles: [
+          { id: 'car', type: 'car', name: 'Meu Carro', plate: 'AAA-0000', km: 0, color: '#38bdf8' },
+          { id: 'moto1', type: 'moto', name: 'Moto 1', plate: 'BBB-0000', km: 0, color: '#a855f7' },
+          { id: 'moto2', type: 'moto', name: 'Moto 2', plate: 'CCC-0000', km: 0, color: '#f97316' }
+        ],
+        cnh: { category: 'AB', expiryDate: addDaysISO(365), cost: 0, paid: false, paidDate: null },
+        fuelLogs: [],
+        maintenances: [],
+        documents: [],
+        fines: [],
+        selectedFuelVehicle: 'car',
+        selectedMaintVehicle: 'moto1',
+        expandedSpendCards: {},
+        expandedOutflowList: false,
+        viewModes: {
+          fuel: 'cards',
+          maintenance: 'cards',
+          docs: 'cards',
+          fines: 'cards'
+        }
+      };
+      saveState();
+      closeModal('backup-modal');
+      renderAll();
+      showToast('Garagem zerada! Pronto para seus dados reais.', 'success');
+    }
+
+    function renderAll() {
+      updateGarageSubtitle();
+      const alerts = analyzeAllAlerts();
+      renderFocusBanner(alerts);
+      renderDashboard(alerts);
+      renderVehicleSelectors();
+      renderFuelHistory();
+      renderMaintenanceList();
+      renderDocsAndFines();
+    }
+
+    /**
+     * INITIALIZE ON LOAD
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      const today = getTodayISO();
+      document.getElementById('fuel-date').value = today;
+      document.getElementById('maint-date').value = today;
+      document.getElementById('fine-date').value = today;
+      document.getElementById('doc-due').value = addDaysISO(30);
+      document.getElementById('fine-discount-due').value = addDaysISO(20);
+
+      renderAll();
+      setupPWA();
+      if (firstAccess) document.getElementById('welcome-screen').classList.remove('hidden');
+    });
+  </script>
+</body>
+</html>
