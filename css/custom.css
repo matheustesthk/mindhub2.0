@@ -188,3 +188,8 @@ html.light ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
 @media (min-width: 768px) {
     #sidebar.hidden { display: flex !important; }
 }
+
+/* Restore the date and greeting hidden by the global .hidden fallback. */
+@media (min-width: 640px) {
+    #header-datetime.hidden { display: block !important; }
+}
