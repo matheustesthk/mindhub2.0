@@ -8,7 +8,7 @@ function renderDashboard() {
     document.getElementById('dash-task-count').textContent = `${doneTasks}/${totalTasks}`;
     document.getElementById('dash-task-pct').textContent = `${taskPct}%`;
 
-    const currentMonth = new Date().toISOString().slice(0, 7);
+    const currentMonth = getLocalMonthKey();
     const monthFinances = state.finances.filter(f => String(f.date || '').slice(0, 7) === currentMonth);
     const inc = monthFinances.filter(f => f.type === 'income').reduce((a, b) => a + Number(b.amount || 0), 0);
     const exp = monthFinances.filter(f => f.type === 'expense').reduce((a, b) => a + Number(b.amount || 0), 0);
@@ -16,8 +16,8 @@ function renderDashboard() {
     document.getElementById('dash-balance').textContent = `R$ ${bal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
 
     const totalHabits = state.habits.length;
-    const todayIdx = (new Date().getDay() + 6) % 7;
-    const doneHabits = state.habits.filter(h => h.completedDays.includes(todayIdx)).length;
+    const todayKey = getLocalDateKey();
+    const doneHabits = state.habits.filter(h => (h.completedDates || []).includes(todayKey)).length;
     const habitPct = totalHabits > 0 ? Math.round((doneHabits / totalHabits) * 100) : 0;
     document.getElementById('dash-habit-pct').textContent = `${habitPct}%`;
     document.getElementById('dash-habit-count').textContent = `${doneHabits}/${totalHabits}`;
@@ -58,9 +58,9 @@ function renderDashboard() {
     const habitsContainer = document.getElementById('dash-habit-list');
     habitsContainer.innerHTML = '';
     state.habits.forEach(h => {
-        const isDone = h.completedDays.includes(todayIdx);
+        const isDone = (h.completedDates || []).includes(todayKey);
         habitsContainer.innerHTML += `
-            <button onclick="toggleHabitDay('${h.id}', ${todayIdx})" class="p-3 rounded-xl border text-left flex items-center justify-between transition ${isDone ? 'bg-brand-500/10 border-brand-500/30 text-brand-400' : 'bg-dark-bg border-dark-border text-gray-400 hover:text-white'}">
+            <button onclick="toggleHabitDay('${h.id}', '${todayKey}')" class="p-3 rounded-xl border text-left flex items-center justify-between transition ${isDone ? 'bg-brand-500/10 border-brand-500/30 text-brand-400' : 'bg-dark-bg border-dark-border text-gray-400 hover:text-white'}">
                 <div>
                     <p class="text-xs font-bold text-white">${escapeHtml(h.title)}</p>
                     <p class="text-[10px] opacity-75">Sequência: ${h.streak} dias 🔥</p>
@@ -108,7 +108,7 @@ function renderDashChart() {
     if (!ctx) return;
 
     const categories = {};
-    const currentMonth = new Date().toISOString().slice(0, 7);
+    const currentMonth = getLocalMonthKey();
     state.finances.filter(f => f.type === 'expense' && String(f.date || '').slice(0, 7) === currentMonth).forEach(f => {
         categories[f.category] = (categories[f.category] || 0) + f.amount;
     });
