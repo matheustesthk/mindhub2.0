@@ -198,7 +198,7 @@ function handleModalSubmit(e) {
             amount: parseFloat(formData.get('amount')),
             type: formData.get('type'),
             category: formData.get('category') || 'Outros',
-            date: new Date().toISOString().split('T')[0]
+            date: getLocalDateKey()
         });
     } else if (currentModalType === 'habit') {
         state.habits.push({
@@ -206,6 +206,7 @@ function handleModalSubmit(e) {
             title: formData.get('title'),
             category: formData.get('category') || 'Geral',
             streak: 0,
+            completedDates: [],
             completedDays: []
         });
     } else if (currentModalType === 'note') {
@@ -216,7 +217,7 @@ function handleModalSubmit(e) {
             content: formData.get('content'),
             tags: tagsStr.split(',').map(t => t.trim()).filter(Boolean),
             favorite: false,
-            date: new Date().toISOString().split('T')[0]
+            date: getLocalDateKey()
         });
     } else if (currentModalType === 'wish') {
         const targetAmount = parseFloat(formData.get('targetAmount')) || 0;
