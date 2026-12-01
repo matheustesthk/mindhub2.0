@@ -20,6 +20,7 @@ function updateFinanceTransactionFormFields() {
     const singleField = document.getElementById('finance-single-account-field');
     const transferField = document.getElementById('finance-transfer-accounts-field');
     const titleField = document.getElementById('finance-transaction-title');
+    const titleLabel = document.getElementById('finance-transaction-title-label');
     const singleAccount = document.getElementById('finance-transaction-account');
     const source = document.getElementById('finance-transaction-source');
     const destination = document.getElementById('finance-transaction-destination');
@@ -28,6 +29,7 @@ function updateFinanceTransactionFormFields() {
     if (singleField) singleField.hidden = isTransfer;
     if (transferField) transferField.hidden = !isTransfer;
     if (titleField) titleField.required = !isTransfer;
+    if (titleLabel) titleLabel.textContent = isTransfer ? 'Descrição (opcional)' : 'Descrição';
     if (singleAccount) singleAccount.required = !isTransfer && singleAccount.dataset.allowUnlinked !== 'true';
     if (source) source.required = isTransfer;
     if (destination) destination.required = isTransfer;
