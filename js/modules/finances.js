@@ -27,7 +27,7 @@ function renderFinances() {
         const colorClass = isIncome ? 'text-brand-400' : isExpense ? 'text-rose-400' : isTransfer ? 'text-sky-400' : 'text-gray-400';
         const iconClass = isIncome ? 'fa-arrow-down-left' : isExpense ? 'fa-arrow-up-right' : isTransfer ? 'fa-right-left' : 'fa-circle-question';
         const iconBackground = isIncome ? 'bg-brand-500/10' : isExpense ? 'bg-rose-500/10' : isTransfer ? 'bg-sky-500/10' : 'bg-gray-500/10';
-        const typeLabel = isIncome ? 'Receita' : isExpense ? 'Despesa' : isTransfer ? 'Transferência' : 'Tipo não classificado';
+        const typeLabel = isIncome ? 'Receita' : isExpense ? 'Despesa' : isTransfer ? 'Transferência' : 'Tipo não classificado: ' + String(transaction.type || 'ausente');
         const amountPrefix = isIncome ? '+' : isExpense ? '−' : '';
         let accountLabel = 'Sem conta vinculada';
 
