@@ -157,6 +157,7 @@ test('cartões totalizam o histórico inteiro, mesmo com transações de outros 
         },
         getLocalMonthKey: () => '2026-12',
         financeFormatCurrency: value => 'R$ ' + Number(value).toFixed(2),
+        getFinanceAccountById: () => null,
         document: { getElementById: id => elements[id] || null },
         escapeHtml: value => String(value ?? ''),
         Chart: undefined,
