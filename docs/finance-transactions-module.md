@@ -4,7 +4,7 @@
 
 As transações continuam armazenadas em `state.finances`, persistidas pela chave existente `mindhub_gui_data_v2`. O módulo não cria uma segunda coleção, não migra registros antigos e não altera os saldos iniciais armazenados em `mindhub_finance_accounts_v1`.
 
-Registros antigos sem conta vinculada permanecem preservados e aparecem no histórico como "Sem conta vinculada". Eles não passam a afetar os saldos das contas automaticamente.
+Registros antigos sem conta vinculada permanecem preservados e aparecem no histórico como "Sem conta vinculada". Eles não passam a afetar os saldos das contas automaticamente. Na edição, a exceção de conta ausente só é mantida enquanto o registro permanecer no tipo original; ao trocar entre receita e despesa, uma conta passa a ser obrigatória.
 
 ## Formatos de movimentação
 
