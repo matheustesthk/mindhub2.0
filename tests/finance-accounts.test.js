@@ -232,6 +232,7 @@ test('histórico identifica claramente a conta excluída sem alterar a transaç�
     const context = {
         state: { finances: transactions },
         getLocalMonthKey: () => '2026-12',
+        financeFormatCurrency: value => 'R$ ' + Number(value).toFixed(2),
         getFinanceAccountById: () => null,
         escapeHtml: value => String(value ?? ''),
         document: { getElementById: id => id === 'finance-list' ? list : (cards[id] || null) },
