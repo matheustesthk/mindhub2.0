@@ -35,6 +35,7 @@ function saveFinanceAccounts() {
     try {
         localStorage.setItem(FINANCE_ACCOUNTS_STORAGE_KEY, JSON.stringify(financeAccounts));
         renderFinanceAccounts();
+        if (typeof renderFinances === 'function') renderFinances();
         return true;
     } catch (error) {
         console.error('Não foi possível salvar as contas financeiras:', error);
