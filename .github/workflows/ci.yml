@@ -41,7 +41,7 @@ jobs:
           for file in /tmp/garage-inline-*.js; do node --check "$file"; done
 
       - name: Executar testes dos utilitários financeiros
-        run: node --test tests/finance-utils.test.js
+        run: node --test tests/*.test.js
 
       - name: Validar referências e ordem do app shell
         run: |
