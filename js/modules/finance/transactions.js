@@ -17,6 +17,7 @@ function updateFinanceTransactionFormFields() {
     const type = typeField.value;
     const isTransfer = type === 'transfer';
     const categoryField = document.getElementById('finance-transaction-category-field');
+    const categoryInput = document.getElementById('finance-transaction-category');
     const singleField = document.getElementById('finance-single-account-field');
     const transferField = document.getElementById('finance-transfer-accounts-field');
     const titleField = document.getElementById('finance-transaction-title');
@@ -27,6 +28,7 @@ function updateFinanceTransactionFormFields() {
     const destination = document.getElementById('finance-transaction-destination');
 
     if (categoryField) categoryField.hidden = isTransfer;
+    if (categoryInput) categoryInput.required = !isTransfer;
     if (singleField) singleField.hidden = isTransfer;
     if (transferField) transferField.hidden = !isTransfer;
     if (titleField) titleField.required = !isTransfer;
