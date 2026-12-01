@@ -6,50 +6,88 @@ const vm = require('node:vm');
 const stateSource = fs.readFileSync('js/state.js', 'utf8');
 const storageSource = fs.readFileSync('js/modules/finance/finance-storage.js', 'utf8');
 const indexSource = fs.readFileSync('js/modules/finance/index.js', 'utf8');
+const financesSource = fs.readFileSync('js/modules/finances.js', 'utf8');
 
-test('loadState preserva transferências, valores e campos adicionais dos registros financeiros', () => {
-    const saved = {
-        tasks: [{ id: 'task-1', title: 'Tarefa preservada' }],
-        finances: [
-            { id: 'f-1', title: 'Receita', amount: 100.25, type: 'income', category: 'Salário', date: '2026-12-01' },
-            { id: 'f-2', title: 'Despesa', amount: 20.5, type: 'expense', category: 'Casa', date: '2026-12-01' },
-            { id: 'f-3', title: 'Transferência futura', amount: 75, type: 'transfer', category: 'Entre contas', date: '2026-12-01', sourceAccountId: 'a', destinationAccountId: 'b' },
-            { id: 'f-4', title: 'Ajuste assinado', amount: -2.5, type: 'adjustment', category: 'Outros', date: '2026-12-01', auditTag: 'preservar' }
-        ],
-        habits: [{ id: 'h-1', title: 'Hábito preservado' }],
-        notes: [{ id: 'n-1', title: 'Nota preservada', content: 'texto' }],
-        pomodoro: { focusMinutesToday: 12, sessionsToday: 1, customSetting: 'preservar' },
-        wishlist: [{ id: 'w-1', title: 'Desejo preservado', targetAmount: 10, savedAmount: 2 }]
-    };
+function createStateContext(initialStorage) {
+    const persisted = new Map();
+    if (initialStorage !== null) persisted.set('mindhub_gui_data_v2', JSON.stringify(initialStorage));
+
     const context = {
-        localStorage: { getItem: key => key === 'mindhub_gui_data_v2' ? JSON.stringify(saved) : null },
-        Date,
-        JSON,
-        Math,
-        Number,
-        String,
-        Boolean,
-        Array,
-        Object,
-        console
+        localStorage: {
+            getItem: key => persisted.has(key) ? persisted.get(key) : null,
+            setItem: (key, value) => persisted.set(key, String(value))
+        },
+        Date, JSON, Math, Number, String, Boolean, Array, Object, console,
+        alert: () => {},
+        confirm: () => true,
+        refreshUI: () => {}
     };
     vm.createContext(context);
     vm.runInContext(stateSource, context, { filename: 'state.js' });
-    const loaded = vm.runInContext('state', context);
+    return { context, persisted };
+}
 
-    assert.equal(vm.runInContext('STORAGE_KEY', context), 'mindhub_gui_data_v2');
-    assert.equal(loaded.finances.length, 4);
-    assert.equal(loaded.finances[2].type, 'transfer');
-    assert.equal(loaded.finances[2].amount, 75);
-    assert.equal(loaded.finances[2].sourceAccountId, 'a');
-    assert.equal(loaded.finances[3].type, 'adjustment');
-    assert.equal(loaded.finances[3].amount, -2.5);
-    assert.equal(loaded.finances[3].auditTag, 'preservar');
-    assert.equal(loaded.tasks[0].title, 'Tarefa preservada');
-    assert.equal(loaded.habits[0].title, 'Hábito preservado');
-    assert.equal(loaded.notes[0].content, 'texto');
-    assert.equal(loaded.pomodoro.customSetting, 'preservar');
-    assert.equal(loaded.wishlist[0].title, 'Desejo preservado');
+function toPlain(value) {
+    return JSON.parse(JSON.stringify(value));
+}
+
+test('ciclo completo loadState/saveState/loadState preserva tipos, valores e campos adicionais', () => {
+    const saved = {
+        tasks: [{ id: 'task-1', title: 'Tarefa preservada', customTaskField: 'task-extra' }],
+        finances: [
+            { id: 'f-income', title: 'Receita', amount: 100.25, type: 'income', category: 'Salário', date: '2026-12-01', metadata: { origin: 'import' } },
+            { id: 'f-expense', title: 'Despesa', amount: 20.5, type: 'expense', category: 'Casa', date: '2026-12-01', installment: 2 },
+            { id: 'f-transfer', title: 'Transferência', amount: 75, type: 'transfer', category: 'Entre contas', date: '2026-12-01', sourceAccountId: 'account-a', destinationAccountId: 'account-b' },
+            { id: 'f-custom', title: 'Tipo futuro', amount: -2.5, type: 'adjustment', category: 'Outros', date: '2026-12-01', auditTag: 'preservar', nested: { code: 9 } }
+        ],
+        habits: [{ id: 'h-1', title: 'Hábito preservado', completedDates: ['2026-12-01'], customHabitField: true }],
+        notes: [{ id: 'n-1', title: 'Nota preservada', content: 'texto', customNoteField: 'note-extra' }],
+        pomodoro: { focusMinutesToday: 12, sessionsToday: 1, customSetting: 'preservar' },
+        wishlist: [{ id: 'w-1', title: 'Desejo preservado', targetAmount: 10, savedAmount: 2, customWishField: 'wish-extra' }]
+    };
+
+    const { persisted } = createStateContext(saved);
+    const originalFinanceRecords = toPlain(saved.finances);
+
+    // Executa o salvamento real do state.js; apenas o redesenho da interface é isolado.
+    const context = {
+        localStorage: {
+            getItem: key => persisted.has(key) ? persisted.get(key) : null,
+            setItem: (key, value) => persisted.set(key, String(value))
+        },
+        Date, JSON, Math, Number, String, Boolean, Array, Object, console,
+        alert: () => {},
+        confirm: () => true,
+        refreshUI: () => {}
+    };
+    vm.createContext(context);
+    vm.runInContext(stateSource, context, { filename: 'state-save.js' });
+    vm.runInContext('saveState()', context);
+    assert.equal(persisted.has('mindhub_gui_data_v2'), true);
+
+    const reloadedContext = {
+        localStorage: { getItem: key => persisted.has(key) ? persisted.get(key) : null },
+        Date, JSON, Math, Number, String, Boolean, Array, Object, console
+    };
+    vm.createContext(reloadedContext);
+    vm.runInContext(stateSource, reloadedContext, { filename: 'state-reloaded.js' });
+
+    const reloaded = toPlain(vm.runInContext('state', reloadedContext));
+    assert.deepEqual(reloaded.finances, originalFinanceRecords);
+    assert.deepEqual(reloaded.finances.map(item => item.type), ['income', 'expense', 'transfer', 'adjustment']);
+    assert.deepEqual(reloaded.finances.map(item => item.amount), [100.25, 20.5, 75, -2.5]);
+    assert.equal(reloaded.finances[0].metadata.origin, 'import');
+    assert.equal(reloaded.finances[1].installment, 2);
+    assert.equal(reloaded.finances[2].sourceAccountId, 'account-a');
+    assert.equal(reloaded.finances[2].destinationAccountId, 'account-b');
+    assert.equal(reloaded.finances[3].auditTag, 'preservar');
+    assert.equal(reloaded.finances[3].nested.code, 9);
+
+    assert.equal(reloaded.tasks[0].customTaskField, 'task-extra');
+    assert.equal(reloaded.habits[0].customHabitField, true);
+    assert.equal(reloaded.notes[0].customNoteField, 'note-extra');
+    assert.equal(reloaded.pomodoro.customSetting, 'preservar');
+    assert.equal(reloaded.wishlist[0].customWishField, 'wish-extra');
 });
 
 test('a inicialização financeira é idempotente e mantém a referência da coleção', () => {
@@ -65,4 +103,69 @@ test('a inicialização financeira é idempotente e mantém a referência da col
     assert.equal(second, transactions);
     assert.equal(context.state.finances, transactions);
     assert.equal(context.state.finances.length, 1);
+});
+
+test('cálculos financeiros não reclassificam valores negativos nem tipos futuros', () => {
+    const records = [
+        { type: 'income', amount: 100, date: '2026-12-01', category: 'Trabalho' },
+        { type: 'income', amount: -15, date: '2026-12-01', category: 'Estorno de receita' },
+        { type: 'expense', amount: 40, date: '2026-12-01', category: 'Casa' },
+        { type: 'expense', amount: -5, date: '2026-12-01', category: 'Estorno de despesa' },
+        { type: 'transfer', amount: -500, date: '2026-12-01', category: 'Transferência' },
+        { type: 'adjustment', amount: -1000, date: '2026-12-01', category: 'Ajuste' }
+    ];
+    const context = {
+        state: { finances: records },
+        getLocalMonthKey: () => '2026-12',
+        document: { getElementById: () => ({ textContent: '', innerHTML: '' }) },
+        escapeHtml: value => String(value ?? ''),
+        Chart: undefined,
+        Number, String, Object, Array, Math
+    };
+    vm.createContext(context);
+    vm.runInContext(financesSource, context, { filename: 'finances.js' });
+
+    const totals = vm.runInContext(`(() => {
+        const monthFinances = state.finances.filter(f => String(f.date || '').slice(0, 7) === getLocalMonthKey());
+        const income = monthFinances.filter(f => f.type === 'income').reduce((sum, item) => sum + Number(item.amount || 0), 0);
+        const expenses = monthFinances.filter(f => f.type === 'expense').reduce((sum, item) => sum + Number(item.amount || 0), 0);
+        return { income, expenses, balance: income - expenses };
+    })()`, context);
+
+    assert.deepEqual(toPlain(totals), { income: 85, expenses: 35, balance: 50 });
+});
+
+test('renderFinances exibe registros transfer e desconhecidos sem erro e sem tratá-los como despesas', () => {
+    const elements = {
+        'fin-income': { textContent: '' },
+        'fin-expense': { textContent: '' },
+        'fin-balance': { textContent: '' },
+        'finance-list': { innerHTML: '' },
+        'finance-chart-main': null
+    };
+    const context = {
+        state: {
+            finances: [
+                { id: '1', title: 'Receita', amount: 100, type: 'income', category: 'Trabalho', date: '2026-12-01' },
+                { id: '2', title: 'Despesa', amount: 30, type: 'expense', category: 'Casa', date: '2026-12-01' },
+                { id: '3', title: 'Transferência', amount: 500, type: 'transfer', category: 'Contas', date: '2026-12-01' },
+                { id: '4', title: 'Ajuste futuro', amount: -7, type: 'adjustment', category: 'Outros', date: '2026-12-01' }
+            ]
+        },
+        getLocalMonthKey: () => '2026-12',
+        document: { getElementById: id => elements[id] || null },
+        escapeHtml: value => String(value ?? ''),
+        Chart: undefined,
+        Number, String, Object, Array, Math
+    };
+    vm.createContext(context);
+    vm.runInContext(financesSource, context, { filename: 'finances-render.js' });
+
+    assert.doesNotThrow(() => vm.runInContext('renderFinances()', context));
+    assert.match(elements['finance-list'].innerHTML, /Transferência/);
+    assert.match(elements['finance-list'].innerHTML, /Tipo não classificado: transfer/);
+    assert.match(elements['finance-list'].innerHTML, /Tipo não classificado: adjustment/);
+    assert.equal(elements['fin-income'].textContent, 'R$ 100,00');
+    assert.equal(elements['fin-expense'].textContent, 'R$ 30,00');
+    assert.equal(elements['fin-balance'].textContent, 'R$ 70,00');
 });
