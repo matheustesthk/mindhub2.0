@@ -132,6 +132,7 @@ function saveState() {
         return;
     }
     refreshUI();
+    return true;
 }
 
 function resetDataModal() {

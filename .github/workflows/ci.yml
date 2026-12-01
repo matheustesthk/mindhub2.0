@@ -61,6 +61,7 @@ jobs:
               'js/modules/finance/finance-utils.js',
               'js/modules/finance/finance-storage.js',
               'js/modules/finance/accounts.js',
+              'js/modules/finance/transactions.js',
               'js/modules/finance/index.js',
               'js/modules/finances.js',
               'js/app.js'
@@ -81,6 +82,6 @@ jobs:
               assert f'./{path}' in shell_paths, f'Arquivo financeiro ausente no APP_SHELL: {path}'
 
           cache_match = re.search(r"CACHE_NAME\s*=\s*['\"]([^'\"]+)['\"]", sw)
-          assert cache_match and cache_match.group(1) == 'mindhub-shell-v12', 'Versão de cache não atualizada para v10'
+          assert cache_match and cache_match.group(1) == 'mindhub-shell-v13', 'Versão de cache não atualizada para v13'
           print(f'OK: {len(scripts)} scripts e {len(shell_paths)} recursos do app shell verificados.')
           PY
