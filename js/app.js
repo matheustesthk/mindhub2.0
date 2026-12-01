@@ -6,6 +6,7 @@ function refreshUI() {
     renderDashboard();
     renderTasks();
     renderFinances();
+    renderFinanceAccounts();
     renderHabits();
     renderNotes();
     renderWishlist();

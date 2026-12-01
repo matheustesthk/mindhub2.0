@@ -1,0 +1,119 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const utilsSource = fs.readFileSync('js/modules/finance/finance-utils.js', 'utf8');
+const storageSource = fs.readFileSync('js/modules/finance/finance-storage.js', 'utf8');
+const accountsSource = fs.readFileSync('js/modules/finance/accounts.js', 'utf8');
+const stateSource = fs.readFileSync('js/state.js', 'utf8');
+
+function createContext({ accounts = [], transactions = [], today = '2026-12-01' } = {}) {
+    const values = new Map([
+        ['mindhub_finance_accounts_v1', JSON.stringify(accounts)],
+        ['mindhub_gui_data_v2', JSON.stringify({ finances: transactions })]
+    ]);
+    const context = {
+        localStorage: {
+            getItem: key => values.has(key) ? values.get(key) : null,
+            setItem: (key, value) => values.set(key, String(value))
+        },
+        state: { finances: transactions },
+        Date: class extends Date {
+            constructor(...args) { super(...(args.length ? args : [today + 'T12:00:00Z'])); }
+            static now() { return new Date(today + 'T12:00:00Z').getTime(); }
+        },
+        JSON, Math, Number, String, Boolean, Array, Object, TypeError, RangeError, Intl,
+        console, alert: () => {}, confirm: () => true,
+        document: { getElementById: () => null },
+        escapeHtml: value => String(value ?? ''),
+        financeAccountsRenderCalls: 0
+    };
+    vm.createContext(context);
+    vm.runInContext(utilsSource, context);
+    vm.runInContext(storageSource, context);
+    vm.runInContext(accountsSource, context);
+    return { context, values };
+}
+
+test('CRUD de contas cria, edita e exclui sem alterar transações', () => {
+    const originalTransactions = [
+        { id: 'legacy', title: 'Histórico antigo', amount: 25, type: 'income', date: '2026-11-01' }
+    ];
+    const { context, values } = createContext({ transactions: originalTransactions });
+    const account = vm.runInContext("createFinanceAccount({name:'Nubank',type:'checking',openingBalance:'125.50',openingDate:'2026-11-01',color:'#123456'})", context);
+    assert.equal(account.name, 'Nubank');
+    assert.equal(account.openingBalanceCents, 12550);
+    vm.runInContext("updateFinanceAccount('" + account.id + "', {name:'Nubank Principal',type:'savings',openingBalance:'200.00',openingDate:'2026-11-02',color:'#abcdef'})", context);
+    assert.equal(vm.runInContext("getFinanceAccountById('" + account.id + "').name", context), 'Nubank Principal');
+    assert.equal(vm.runInContext("getFinanceAccountById('" + account.id + "').type", context), 'savings');
+    vm.runInContext("deleteFinanceAccount('" + account.id + "')", context);
+    assert.equal(vm.runInContext('getFinanceAccounts().length', context), 0);
+    assert.deepEqual(JSON.parse(values.get('mindhub_gui_data_v2')).finances, originalTransactions);
+});
+
+test('saldo considera saldo inicial e receitas/despesas vinculadas, sem contar transações futuras', () => {
+    const accounts = [{ id: 'a1', name: 'Conta', type: 'checking', openingBalanceCents: 10000, openingDate: '2026-11-01', color: '#123456' }];
+    const transactions = [
+        { id: 'i1', type: 'income', amount: 50.25, date: '2026-11-05', accountId: 'a1' },
+        { id: 'e1', type: 'expense', amount: 20.10, date: '2026-11-06', accountId: 'a1' },
+        { id: 'future', type: 'income', amount: 900, date: '2026-12-02', accountId: 'a1' },
+        { id: 'before', type: 'income', amount: 700, date: '2026-10-31', accountId: 'a1' },
+        { id: 'other-account', type: 'income', amount: 500, date: '2026-11-08', accountId: 'a2' },
+        { id: 'transfer', type: 'transfer', amount: 1000, date: '2026-11-08', accountId: 'a1' }
+    ];
+    const { context } = createContext({ accounts, transactions, today: '2026-12-01' });
+    assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('a1')", context), 13015);
+    assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('a1','2026-11-06')", context), 13015);
+    assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('a1','2026-11-05')", context), 15025);
+});
+
+test('saldo usa centavos inteiros e respeita sinal sem reclassificar receitas ou despesas', () => {
+    const accounts = [{ id: 'a1', name: 'Conta', type: 'wallet', openingBalanceCents: 0, openingDate: '2026-01-01', color: '#123456' }];
+    const transactions = [
+        { id: 'i', type: 'income', amount: -1.25, date: '2026-01-02', accountId: 'a1' },
+        { id: 'e', type: 'expense', amount: -0.25, date: '2026-01-03', accountId: 'a1' },
+        { id: 'other', type: 'loan', amount: 500, date: '2026-01-03', accountId: 'a1' }
+    ];
+    const { context } = createContext({ accounts, transactions });
+    assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('a1')", context), -100);
+});
+
+test('contas persistem em chave independente e não migram transações antigas', () => {
+    const legacy = [
+        { id: 'old-1', type: 'income', amount: 10, date: '2026-11-01' },
+        { id: 'old-2', type: 'transfer', amount: 30, date: '2026-11-02' }
+    ];
+    const { context, values } = createContext({ transactions: legacy });
+    vm.runInContext("createFinanceAccount({name:'Carteira',type:'wallet',openingBalance:'0',openingDate:'2026-11-01'})", context);
+    vm.runInContext('saveFinanceAccounts()', context);
+    assert.ok(values.has('mindhub_finance_accounts_v1'));
+    assert.deepEqual(JSON.parse(values.get('mindhub_gui_data_v2')).finances, legacy);
+    const reloaded = createContext({ transactions: legacy, accounts: JSON.parse(values.get('mindhub_finance_accounts_v1')) });
+    assert.equal(vm.runInContext('getFinanceAccounts().length', reloaded.context), 1);
+    assert.equal(vm.runInContext("getFinanceTransactions().every(item => !item.accountId)", reloaded.context), true);
+});
+
+test('atualização do state preserva dados financeiros antigos e campos extras', () => {
+    const legacy = {
+        finances: [
+            { id: 'x', type: 'loan', amount: -42, date: '2026-10-01', metadata: { keep: true } },
+            { id: 'y', type: 'transfer', amount: 20, date: '2026-10-02', sourceAccountId: 'old-a' }
+        ],
+        tasks: [{ id: 't', title: 'Preservada', custom: 'ok' }]
+    };
+    const storage = new Map([['mindhub_gui_data_v2', JSON.stringify(legacy)]]);
+    const stateContext = {
+        localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) },
+        Date, JSON, Math, Number, String, Boolean, Array, Object, console, alert: () => {}, confirm: () => true, refreshUI: () => {}
+    };
+    vm.createContext(stateContext);
+    vm.runInContext(stateSource, stateContext);
+    vm.runInContext('saveState()', stateContext);
+    const saved = JSON.parse(storage.get('mindhub_gui_data_v2'));
+    assert.deepEqual(saved.finances, [
+        { id: 'x', type: 'loan', amount: -42, date: '2026-10-01', metadata: { keep: true } },
+        { id: 'y', type: 'transfer', amount: 20, date: '2026-10-02', sourceAccountId: 'old-a' }
+    ]);
+    assert.equal(saved.tasks[0].custom, 'ok');
+});

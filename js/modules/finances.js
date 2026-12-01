@@ -36,7 +36,7 @@ function renderFinances() {
                     </div>
                     <div>
                         <p class="font-bold text-white">${escapeHtml(f.title)}</p>
-                        <p class="text-[10px] text-gray-400">${escapeHtml(f.category)} • ${escapeHtml(f.date)}${typeLabel}</p>
+                        <p class="text-[10px] text-gray-400">${escapeHtml(f.category)} • ${escapeHtml(f.date)}${f.accountId && getFinanceAccountById(f.accountId) ? ' • ' + escapeHtml(getFinanceAccountById(f.accountId).name) : ''}${typeLabel}</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-3">
