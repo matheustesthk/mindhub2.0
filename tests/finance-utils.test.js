@@ -21,12 +21,14 @@ test('converte centavos em reais, incluindo valores negativos', () => {
     assert.equal(finance.financeFromCents(0), 0);
 });
 
+const isTypeError = error => error && error.name === 'TypeError';
+
 test('rejeita entradas inválidas nas conversões monetárias', () => {
     for (const value of [null, undefined, '', true, NaN, Infinity, 'abc']) {
-        assert.throws(() => finance.financeToCents(value), TypeError);
+        assert.throws(() => finance.financeToCents(value), isTypeError);
     }
     for (const value of [1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, '123']) {
-        assert.throws(() => finance.financeFromCents(value), TypeError);
+        assert.throws(() => finance.financeFromCents(value), isTypeError);
     }
 });
 
@@ -38,7 +40,7 @@ test('mantém o sinal de valores negativos na conversão para centavos', () => {
 test('formata valores em BRL', () => {
     assert.equal(finance.financeFormatCurrency(1234.5), 'R$ 1.234,50');
     assert.equal(finance.financeFormatCurrency(-12.3), '-R$ 12,30');
-    assert.throws(() => finance.financeFormatCurrency('valor'), TypeError);
+    assert.throws(() => finance.financeFormatCurrency('valor'), isTypeError);
 });
 
 test('valida datas reais no padrão ISO', () => {
