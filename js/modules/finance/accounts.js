@@ -77,7 +77,28 @@ function createFinanceAccount(input) {
 function updateFinanceAccount(id, input) {
     const index = financeAccounts.findIndex(account => account.id === String(id || ''));
     if (index < 0) throw new Error('Conta não encontrada.');
-    financeAccounts[index] = { ...financeAccounts[index], ...normalizeFinanceAccountInput(input) };
+
+    const current = financeAccounts[index];
+    const normalized = normalizeFinanceAccountInput(input);
+    const linkedTransactions = getFinanceTransactions().filter(transaction => transaction.accountId === current.id);
+    const openingDataChanged = normalized.openingDate !== current.openingDate
+        || normalized.openingBalanceCents !== current.openingBalanceCents;
+
+    if (openingDataChanged && linkedTransactions.length) {
+        const excludedByNewDate = linkedTransactions.filter(transaction => {
+            const date = financeNormalizeDate(transaction.date);
+            return date && date < normalized.openingDate;
+        }).length;
+        const impact = excludedByNewDate
+            ? '\\n\\nA nova data deixará ' + excludedByNewDate + ' movimentação(ões) anterior(es) fora do saldo calculado desta conta.'
+            : '\\n\\nO saldo será recalculado com os novos dados iniciais.';
+        const message = 'Você está alterando o saldo inicial ou sua data. ' +
+            linkedTransactions.length + ' movimentação(ões) vinculada(s) serão mantidas no histórico.' +
+            impact + '\\n\\nDeseja confirmar a alteração?';
+        if (!confirm(message)) return null;
+    }
+
+    financeAccounts[index] = { ...current, ...normalized };
     return financeAccounts[index];
 }
 
@@ -102,6 +123,7 @@ function calculateFinanceAccountBalanceCents(accountOrId, asOfDate = getLocalDat
         if (transaction.type !== 'income' && transaction.type !== 'expense') return;
         try {
             const cents = financeToCents(transaction.amount);
+            if (cents <= 0) return;
             balance += transaction.type === 'income' ? cents : -cents;
         } catch (_) {
             // Registros inválidos não alteram o saldo calculado.

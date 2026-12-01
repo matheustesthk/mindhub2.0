@@ -62,7 +62,7 @@ function openModal(type, taskId = null) {
             <div class="grid grid-cols-2 gap-2">
                 <div>
                     <label class="text-xs text-gray-400 font-semibold">Valor (R$)</label>
-                    <input type="number" step="0.01" name="amount" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
+                    <input type="number" step="0.01" name="amount" min="0.01" step="0.01" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
                 </div>
                 <div>
                     <label class="text-xs text-gray-400 font-semibold">Tipo</label>
@@ -245,7 +245,7 @@ function handleModalSubmit(e) {
         const amount = Number(formData.get('amount'));
         const type = String(formData.get('type') || '');
         const accountId = String(formData.get('accountId') || '');
-        if (!date || !Number.isFinite(amount) || amount <= 0 || !['income', 'expense'].includes(type)) {
+        if (!date || !Number.isFinite(amount) || amount <= 0 || financeToCents(amount) <= 0 || !['income', 'expense'].includes(type)) {
             return alert('Informe uma data, um valor positivo e um tipo de transação válido.');
         }
         const transaction = {
@@ -267,8 +267,12 @@ function handleModalSubmit(e) {
                 openingDate: formData.get('openingDate'),
                 color: formData.get('color')
             };
-            if (currentModalType === 'edit-account') updateFinanceAccount(currentEditingFinanceAccountId, accountInput);
-            else createFinanceAccount(accountInput);
+            if (currentModalType === 'edit-account') {
+                const updatedAccount = updateFinanceAccount(currentEditingFinanceAccountId, accountInput);
+                if (!updatedAccount) return;
+            } else {
+                createFinanceAccount(accountInput);
+            }
             if (!saveFinanceAccounts()) return;
         } catch (error) {
             return alert(error.message || 'Não foi possível salvar a conta.');

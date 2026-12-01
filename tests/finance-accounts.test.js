@@ -9,7 +9,7 @@ const accountsSource = fs.readFileSync('js/modules/finance/accounts.js', 'utf8')
 const stateSource = fs.readFileSync('js/state.js', 'utf8');
 const modalSource = fs.readFileSync('js/modules/modal.js', 'utf8');
 
-function createContext({ accounts = [], transactions = [], today = '2026-12-01' } = {}) {
+function createContext({ accounts = [], transactions = [], today = '2026-12-01', confirmFn = () => true } = {}) {
     const values = new Map([
         ['mindhub_finance_accounts_v1', JSON.stringify(accounts)],
         ['mindhub_gui_data_v2', JSON.stringify({ finances: transactions })]
@@ -25,7 +25,7 @@ function createContext({ accounts = [], transactions = [], today = '2026-12-01' 
             static now() { return new Date(today + 'T12:00:00Z').getTime(); }
         },
         JSON, Math, Number, String, Boolean, Array, Object, TypeError, RangeError, Intl,
-        console, alert: () => {}, confirm: () => true, getLocalDateKey: () => today,
+        console, alert: () => {}, confirm: confirmFn, getLocalDateKey: () => today,
         document: { getElementById: () => null },
         escapeHtml: value => String(value ?? ''),
         financeAccountsRenderCalls: 0
@@ -69,7 +69,7 @@ test('saldo considera saldo inicial e receitas/despesas vinculadas, sem contar t
     assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('a1','2026-11-05')", context), 15025);
 });
 
-test('saldo usa centavos inteiros e respeita sinal sem reclassificar receitas ou despesas', () => {
+test('saldo ignora valores zero e negativos vinculados sem inverter o efeito financeiro', () => {
     const accounts = [{ id: 'a1', name: 'Conta', type: 'wallet', openingBalanceCents: 0, openingDate: '2026-01-01', color: '#123456' }];
     const transactions = [
         { id: 'i', type: 'income', amount: -1.25, date: '2026-01-02', accountId: 'a1' },
@@ -77,7 +77,7 @@ test('saldo usa centavos inteiros e respeita sinal sem reclassificar receitas ou
         { id: 'other', type: 'loan', amount: 500, date: '2026-01-03', accountId: 'a1' }
     ];
     const { context } = createContext({ accounts, transactions });
-    assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('a1')", context), -100);
+    assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('a1')", context), 0);
 });
 
 test('contas persistem em chave independente e não migram transações antigas', () => {
@@ -154,4 +154,101 @@ test('novas receitas e despesas recebem vínculo opcional à conta escolhida', (
     vm.runInContext("handleModalSubmit({ preventDefault() {}, target: {} })", context);
     assert.equal(context.state.finances[1].type, 'income');
     assert.equal(Object.hasOwn(context.state.finances[1], 'accountId'), false);
+});
+
+test('editar data do saldo inicial exige confirmação quando existem movimentações vinculadas', () => {
+    const accounts = [{ id: 'a1', name: 'Conta', type: 'checking', openingBalanceCents: 10000, openingDate: '2026-11-01', color: '#123456' }];
+    const transactions = [
+        { id: 'old', type: 'income', amount: 50, date: '2026-11-10', accountId: 'a1' },
+        { id: 'new', type: 'expense', amount: 10, date: '2026-11-20', accountId: 'a1' }
+    ];
+    let confirmationMessage = '';
+    const { context } = createContext({
+        accounts, transactions,
+        confirmFn: message => { confirmationMessage = message; return false; }
+    });
+    const before = vm.runInContext("JSON.stringify(getFinanceAccountById('a1'))", context);
+    const canceled = vm.runInContext("updateFinanceAccount('a1', {name:'Conta',type:'checking',openingBalance:'100.00',openingDate:'2026-11-25',color:'#123456'})", context);
+    assert.equal(canceled, null);
+    assert.match(confirmationMessage, /2 movimentação/);
+    assert.match(confirmationMessage, /1 movimentação.*fora do saldo/);
+    assert.equal(vm.runInContext("JSON.stringify(getFinanceAccountById('a1'))", context), before);
+    assert.equal(vm.runInContext("getFinanceTransactions().length", context), 2);
+
+    context.confirm = () => true;
+    vm.runInContext("updateFinanceAccount('a1', {name:'Conta',type:'checking',openingBalance:'100.00',openingDate:'2026-11-25',color:'#123456'})", context);
+    assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('a1')", context), 10000);
+    assert.equal(vm.runInContext("getFinanceTransactions().length", context), 2);
+});
+
+test('alterar saldo inicial também exige confirmação e preserva movimentações', () => {
+    const accounts = [{ id: 'a1', name: 'Conta', type: 'wallet', openingBalanceCents: 10000, openingDate: '2026-11-01', color: '#123456' }];
+    const transactions = [{ id: 'tx', type: 'income', amount: 25, date: '2026-11-02', accountId: 'a1' }];
+    let confirmations = 0;
+    const { context } = createContext({ accounts, transactions, confirmFn: () => { confirmations++; return true; } });
+    vm.runInContext("updateFinanceAccount('a1', {name:'Conta',type:'wallet',openingBalance:'150.00',openingDate:'2026-11-01',color:'#123456'})", context);
+    assert.equal(confirmations, 1);
+    assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('a1')", context), 17500);
+    assert.equal(vm.runInContext("getFinanceTransactions().length", context), 1);
+});
+
+test('formulário rejeita valor negativo, zero e valor que arredonda para zero centavos', () => {
+    const formValues = { title: 'Movimentação', amount: '-1.00', type: 'expense', category: 'Casa', date: '2026-12-03', accountId: 'acct-1' };
+    const alerts = [];
+    const context = {
+        state: { finances: [] },
+        FormData: class { get(name) { return formValues[name] ?? null; } },
+        document: { getElementById: () => ({ classList: { add() {}, remove() {} } }) },
+        financeNormalizeDate: value => value === '2026-12-03' ? value : '',
+        financeToCents: value => Math.sign(Number(value)) * Math.round(Math.abs(Number(value)) * 100),
+        getFinanceAccountById: id => id === 'acct-1' ? { id: 'acct-1' } : null,
+        closeModal: () => {},
+        saveState: () => {},
+        alert: message => alerts.push(message),
+        Date, JSON, Math, Number, String, Boolean, Array, Object, console
+    };
+    vm.createContext(context);
+    vm.runInContext(modalSource, context, { filename: 'modal.js' });
+    for (const invalidAmount of ['-1.00', '0', '0.004']) {
+        formValues.amount = invalidAmount;
+        vm.runInContext("currentModalType = 'finance'; handleModalSubmit({ preventDefault() {}, target: {} })", context);
+    }
+    assert.equal(context.state.finances.length, 0);
+    assert.equal(alerts.length, 3);
+    formValues.amount = '0.01';
+    vm.runInContext("currentModalType = 'finance'; handleModalSubmit({ preventDefault() {}, target: {} })", context);
+    assert.equal(context.state.finances.length, 1);
+    assert.equal(context.state.finances[0].amount, 0.01);
+});
+
+test('histórico identifica claramente a conta excluída sem alterar a transação', () => {
+    const transactions = [
+        { id: 'orphan', title: 'Compra antiga', category: 'Casa', date: '2026-11-10', type: 'expense', amount: 15, accountId: 'deleted-account-id' }
+    ];
+    const list = { innerHTML: '' };
+    const context = {
+        state: { finances: transactions },
+        getLocalMonthKey: () => '2026-12',
+        getFinanceAccountById: () => null,
+        escapeHtml: value => String(value ?? ''),
+        document: { getElementById: id => id === 'finance-list' ? list : null },
+        Chart: undefined,
+        Date, JSON, Math, Number, String, Boolean, Array, Object, Intl, console
+    };
+    vm.createContext(context);
+    vm.runInContext(fs.readFileSync('js/modules/finances.js', 'utf8'), context);
+    vm.runInContext('renderFinances()', context);
+    assert.match(list.innerHTML, /Conta excluída/);
+    assert.deepEqual(context.state.finances, transactions);
+});
+
+test('interface de contas mantém tokens de tema e breakpoints responsivos existentes', () => {
+    const css = fs.readFileSync('css/custom.css', 'utf8');
+    const html = fs.readFileSync('index.html', 'utf8');
+    const accounts = fs.readFileSync('js/modules/finance/accounts.js', 'utf8');
+    assert.match(css, /html\\.light \\.text-white/);
+    assert.match(css, /html\\.light input,[\\s\\S]*html\\.light select,[\\s\\S]*html\\.light textarea/);
+    assert.match(html, /grid-cols-1 xl:grid-cols-2/);
+    assert.match(accounts, /flex flex-col sm:flex-row/);
+    assert.match(html, /max-h-\\[90vh\\] overflow-y-auto/);
 });
