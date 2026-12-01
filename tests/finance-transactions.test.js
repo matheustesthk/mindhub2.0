@@ -129,6 +129,7 @@ test('rejeita valores inválidos, contas ausentes, transferência para mesma con
     const { context } = createFinanceContext({ accounts: baseAccounts });
     const invalidInputs = [
         "{type:'income',title:'Zero',amount:0,accountId:'checking-a',date:'2026-12-01'}",
+        "{type:'income',title:'Vazia',amount:'',accountId:'checking-a',date:'2026-12-01'}",
         "{type:'expense',title:'Negativa',amount:-1,accountId:'checking-a',date:'2026-12-01'}",
         "{type:'income',title:'Sem conta',amount:1,date:'2026-12-01'}",
         "{type:'transfer',amount:10,sourceAccountId:'checking-a',destinationAccountId:'checking-a',date:'2026-12-01'}",
@@ -270,6 +271,9 @@ test('interface de transações preserva temas, formulários e responsividade', 
     assert.ok(modal.includes('Conta *'));
     assert.ok(modal.includes('Conta de origem *'));
     assert.ok(modal.includes('Conta de destino *'));
+    assert.ok(modal.includes('Categoria *'));
+    assert.ok(modal.includes('name=\"category\" required'));
+    assert.ok(modal.includes('Data da movimentação *'));
     assert.ok(modal.includes('data-allow-unlinked-type'));
     assert.ok(modal.includes('min="0.01" step="0.01"'));
     assert.ok(financesSource.includes('flex flex-col sm:flex-row'));
