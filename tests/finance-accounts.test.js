@@ -202,22 +202,14 @@ test('alterar saldo inicial também exige confirmação e preserva movimentaçõ
     assert.equal(vm.runInContext("getFinanceTransactions().length", context), 1);
 });
 
-test('formulário rejeita valor negativo, zero e valor que arredonda para zero centavos', () => {
-    const formValues = { title: 'Movimentação', amount: '-1.00', type: 'expense', category: 'Casa', date: '2026-12-03', accountId: 'acct-1' };
+test('formulário rejeita valores inválidos e aceita o menor valor positivo', () => {
+    const account = { id: 'acct-1', name: 'Conta teste', type: 'checking', openingBalanceCents: 0, openingDate: '2026-12-01', color: '#123456' };
     const alerts = [];
-    const context = {
-        state: { finances: [] },
-        FormData: class { get(name) { return formValues[name] ?? null; } },
-        document: { getElementById: () => ({ classList: { add() {}, remove() {} } }) },
-        financeNormalizeDate: value => value === '2026-12-03' ? value : '',
-        financeToCents: value => Math.sign(Number(value)) * Math.round(Math.abs(Number(value)) * 100),
-        getFinanceAccountById: id => id === 'acct-1' ? { id: 'acct-1' } : null,
-        closeModal: () => {},
-        saveState: () => {},
-        alert: message => alerts.push(message),
-        Date, JSON, Math, Number, String, Boolean, Array, Object, console
-    };
-    vm.createContext(context);
+    const { context } = createContext({ accounts: [account] });
+    const formValues = { title: 'Movimentação', amount: '-1.00', type: 'expense', category: 'Casa', date: '2026-12-03', accountId: 'acct-1' };
+    context.alert = message => alerts.push(message);
+    context.FormData = class { get(name) { return formValues[name] ?? null; } };
+    context.document = { getElementById: () => ({ classList: { add() {}, remove() {} } }) };
     vm.runInContext(modalSource, context, { filename: 'modal.js' });
     for (const invalidAmount of ['-1.00', '0', '0.004']) {
         formValues.amount = invalidAmount;
@@ -281,6 +273,7 @@ test('excluir conta vinculada preserva transações e atualiza o histórico como
         Date, JSON, Math, Number, String, Boolean, Array, Object, TypeError, RangeError, Intl,
         console, alert: () => {}, confirm: () => true, getLocalDateKey: () => '2026-12-01',
         getLocalMonthKey: () => '2026-12',
+        financeFormatCurrency: value => 'R$ ' + Number(value).toFixed(2),
         document: { getElementById: id => id === 'finance-list' ? list : (cards[id] || null) },
         escapeHtml: value => String(value ?? '')
     };
