@@ -14,7 +14,8 @@ function createFinanceContext({ accounts, transactions = [], today = '2026-12-01
         ['mindhub_finance_accounts_v1', JSON.stringify(accounts || [])],
         ['mindhub_gui_data_v2', JSON.stringify({ finances: transactions })]
     ]);
-    const context = {
+    let context;
+    context = {
         localStorage: {
             getItem: key => persisted.has(key) ? persisted.get(key) : null,
             setItem: (key, value) => persisted.set(key, String(value))
@@ -31,7 +32,7 @@ function createFinanceContext({ accounts, transactions = [], today = '2026-12-01
         document: { getElementById: () => null },
         refreshUI: () => {},
         saveState() {
-            persisted.set('mindhub_gui_data_v2', JSON.stringify(this.state));
+            persisted.set('mindhub_gui_data_v2', JSON.stringify(context.state));
             return true;
         }
     };
