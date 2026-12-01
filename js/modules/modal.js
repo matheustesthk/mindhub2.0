@@ -2,11 +2,13 @@
 let currentModalType = null;
 let currentEditingTaskId = null;
 let currentEditingFinanceAccountId = null;
+let currentEditingFinanceTransactionId = null;
 
 function openModal(type, taskId = null) {
     currentModalType = type;
     currentEditingTaskId = type === 'edit-task' ? String(taskId || '') : null;
     currentEditingFinanceAccountId = type === 'edit-account' ? String(taskId || '') : null;
+    currentEditingFinanceTransactionId = type === 'finance' && taskId ? String(taskId) : null;
     const modal = document.getElementById('app-modal');
     const title = document.getElementById('modal-title');
     const body = document.getElementById('modal-body');
@@ -53,41 +55,65 @@ function openModal(type, taskId = null) {
             <div><label class="text-xs text-gray-400 font-semibold">Data de vencimento (opcional)</label><input type="date" name="dueDate" value="${/^\d{4}-\d{2}-\d{2}$/.test(task.dueDate || '') ? task.dueDate : ''}" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1"></div>
         `;
     } else if (type === 'finance') {
-        title.textContent = 'Nova Transação';
+        const transaction = currentEditingFinanceTransactionId
+            ? getFinanceTransactionById(currentEditingFinanceTransactionId)
+            : null;
+        if (currentEditingFinanceTransactionId && !transaction) { closeModal(); return; }
+        title.textContent = transaction ? 'Editar Transação' : 'Nova Transação';
+        const transactionType = transaction?.type || 'expense';
+        const accounts = getFinanceAccounts();
+        const selectedAccountId = transaction?.accountId || '';
+        const selectedSourceId = transaction?.sourceAccountId || '';
+        const selectedDestinationId = transaction?.destinationAccountId || '';
+        const accountOptions = selected => '<option value="">Selecione uma conta</option>' +
+            accounts.map(account => '<option value="' + escapeHtml(account.id) + '" ' +
+                (account.id === selected ? 'selected' : '') + '>' + escapeHtml(account.name) + '</option>').join('');
+        const categoryOptions = getFinanceCategories(transactionType).map(category =>
+            '<option value="' + escapeHtml(category) + '" ' +
+            (category === (transaction?.category || 'Outros') ? 'selected' : '') + '>' +
+            escapeHtml(category) + '</option>').join('');
+        const allowUnlinked = Boolean(transaction && !transaction.accountId && transaction.type !== 'transfer');
         body.innerHTML = `
             <div>
-                <label class="text-xs text-gray-400 font-semibold">Descrição</label>
-                <input type="text" name="title" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-                <div>
-                    <label class="text-xs text-gray-400 font-semibold">Valor (R$)</label>
-                    <input type="number" name="amount" min="0.01" step="0.01" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
-                </div>
-                <div>
-                    <label class="text-xs text-gray-400 font-semibold">Tipo</label>
-                    <select name="type" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
-                        <option value="expense">Despesa</option>
-                        <option value="income">Receita</option>
-                    </select>
-                </div>
+                <label class="text-xs text-gray-400 font-semibold">Tipo de movimentação</label>
+                <select id="finance-transaction-type" name="type" required onchange="updateFinanceTransactionFormFields()" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
+                    <option value="income" ${transactionType === 'income' ? 'selected' : ''}>Receita</option>
+                    <option value="expense" ${transactionType === 'expense' ? 'selected' : ''}>Despesa</option>
+                    <option value="transfer" ${transactionType === 'transfer' ? 'selected' : ''}>Transferência</option>
+                </select>
             </div>
             <div>
+                <label class="text-xs text-gray-400 font-semibold">Descrição ${transactionType === 'transfer' ? '(opcional)' : ''}</label>
+                <input id="finance-transaction-title" type="text" name="title" maxlength="100" ${transactionType !== 'transfer' ? 'required' : ''} value="${escapeHtml(transaction?.title || '')}" placeholder="Ex.: Mercado, salário..." class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
+            </div>
+            <div>
+                <label class="text-xs text-gray-400 font-semibold">Valor (R$)</label>
+                <input type="number" name="amount" min="0.01" step="0.01" required value="${transaction ? Number(transaction.amount).toFixed(2) : ''}" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
+            </div>
+            <div id="finance-transaction-category-field" ${transactionType === 'transfer' ? 'hidden' : ''}>
                 <label class="text-xs text-gray-400 font-semibold">Categoria</label>
-                <input type="text" name="category" value="Outros" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
+                <select id="finance-transaction-category" name="category" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">${categoryOptions}</select>
+            </div>
+            <div id="finance-single-account-field" ${transactionType === 'transfer' ? 'hidden' : ''}>
+                <label class="text-xs text-gray-400 font-semibold">Conta ${allowUnlinked ? '(opcional para registro antigo)' : ''}</label>
+                <select id="finance-transaction-account" name="accountId" ${transactionType !== 'transfer' && !allowUnlinked ? 'required' : ''} data-allow-unlinked="${allowUnlinked ? 'true' : 'false'}" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">${accountOptions(selectedAccountId)}</select>
+            </div>
+            <div id="finance-transfer-accounts-field" class="space-y-3" ${transactionType === 'transfer' ? '' : 'hidden'}>
+                <div>
+                    <label class="text-xs text-gray-400 font-semibold">Conta de origem</label>
+                    <select id="finance-transaction-source" name="sourceAccountId" ${transactionType === 'transfer' ? 'required' : ''} class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">${accountOptions(selectedSourceId)}</select>
+                </div>
+                <div>
+                    <label class="text-xs text-gray-400 font-semibold">Conta de destino</label>
+                    <select id="finance-transaction-destination" name="destinationAccountId" ${transactionType === 'transfer' ? 'required' : ''} class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">${accountOptions(selectedDestinationId)}</select>
+                </div>
             </div>
             <div>
                 <label class="text-xs text-gray-400 font-semibold">Data da movimentação</label>
-                <input type="date" name="date" value="${getLocalDateKey()}" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
-            </div>
-            <div>
-                <label class="text-xs text-gray-400 font-semibold">Conta (opcional)</label>
-                <select name="accountId" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
-                    <option value="">Sem conta vinculada</option>
-                    ${getFinanceAccounts().map(account => `<option value="${escapeHtml(account.id)}">${escapeHtml(account.name)}</option>`).join('')}
-                </select>
+                <input type="date" name="date" value="${escapeHtml(transaction?.date || getLocalDateKey())}" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
             </div>
         `;
+        updateFinanceTransactionFormFields();
     } else if (type === 'account' || type === 'edit-account') {
         const account = type === 'edit-account' ? getFinanceAccountById(currentEditingFinanceAccountId) : null;
         if (type === 'edit-account' && !account) { closeModal(); return; }
@@ -217,6 +243,7 @@ function closeModal() {
     document.getElementById('app-modal').classList.add('hidden');
     currentEditingTaskId = null;
     currentEditingFinanceAccountId = null;
+    currentEditingFinanceTransactionId = null;
 }
 
 function handleModalSubmit(e) {
@@ -241,23 +268,25 @@ function handleModalSubmit(e) {
         task.category = String(formData.get('category') || 'Geral').trim().slice(0, 60) || 'Geral';
         task.dueDate = formData.get('dueDate') || '';
     } else if (currentModalType === 'finance') {
-        const date = financeNormalizeDate(String(formData.get('date') || ''));
-        const amount = Number(formData.get('amount'));
-        const type = String(formData.get('type') || '');
-        const accountId = String(formData.get('accountId') || '');
-        if (!date || !Number.isFinite(amount) || amount <= 0 || financeToCents(amount) <= 0 || !['income', 'expense'].includes(type)) {
-            return alert('Informe uma data, um valor positivo e um tipo de transação válido.');
+        try {
+            const transactionInput = {
+                type: formData.get('type'),
+                title: formData.get('title'),
+                amount: formData.get('amount'),
+                category: formData.get('category'),
+                accountId: formData.get('accountId'),
+                sourceAccountId: formData.get('sourceAccountId'),
+                destinationAccountId: formData.get('destinationAccountId'),
+                date: formData.get('date')
+            };
+            if (currentEditingFinanceTransactionId) {
+                updateFinanceTransaction(currentEditingFinanceTransactionId, transactionInput);
+            } else {
+                createFinanceTransaction(transactionInput);
+            }
+        } catch (error) {
+            return alert(error.message || 'Não foi possível salvar a transação.');
         }
-        const transaction = {
-            id: Date.now().toString(),
-            title: formData.get('title'),
-            amount,
-            type,
-            category: formData.get('category') || 'Outros',
-            date
-        };
-        if (accountId && getFinanceAccountById(accountId)) transaction.accountId = accountId;
-        state.finances.push(transaction);
     } else if (currentModalType === 'account' || currentModalType === 'edit-account') {
         try {
             const accountInput = {
