@@ -10,6 +10,41 @@ function getFinanceCategories(type) {
     return FINANCE_TRANSACTION_CATEGORIES[type] || [];
 }
 
+
+function updateFinanceTransactionFormFields() {
+    const typeField = document.getElementById('finance-transaction-type');
+    if (!typeField) return;
+    const type = typeField.value;
+    const isTransfer = type === 'transfer';
+    const categoryField = document.getElementById('finance-transaction-category-field');
+    const singleField = document.getElementById('finance-single-account-field');
+    const transferField = document.getElementById('finance-transfer-accounts-field');
+    const titleField = document.getElementById('finance-transaction-title');
+    const singleAccount = document.getElementById('finance-transaction-account');
+    const source = document.getElementById('finance-transaction-source');
+    const destination = document.getElementById('finance-transaction-destination');
+
+    if (categoryField) categoryField.hidden = isTransfer;
+    if (singleField) singleField.hidden = isTransfer;
+    if (transferField) transferField.hidden = !isTransfer;
+    if (titleField) titleField.required = !isTransfer;
+    if (singleAccount) singleAccount.required = !isTransfer && singleAccount.dataset.allowUnlinked !== 'true';
+    if (source) source.required = isTransfer;
+    if (destination) destination.required = isTransfer;
+    updateFinanceTransactionCategories();
+}
+
+function updateFinanceTransactionCategories() {
+    const typeField = document.getElementById('finance-transaction-type');
+    const category = document.getElementById('finance-transaction-category');
+    if (!typeField || !category || typeField.value === 'transfer') return;
+    const selected = category.value;
+    category.innerHTML = getFinanceCategories(typeField.value).map(item =>
+        '<option value="' + escapeHtml(item) + '">' + escapeHtml(item) + '</option>'
+    ).join('');
+    if (getFinanceCategories(typeField.value).includes(selected)) category.value = selected;
+}
+
 function getFinanceTransactionById(id) {
     return getFinanceTransactions().find(item => String(item.id) === String(id)) || null;
 }
