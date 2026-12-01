@@ -33,7 +33,7 @@ function openModal(type, taskId = null) {
                     </select>
                 </div>
                 <div>
-                    <label class="text-xs text-gray-400 font-semibold">Categoria</label>
+                    <label class="text-xs text-gray-400 font-semibold">Categoria *</label>
                     <input type="text" name="category" value="Geral" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
                 </div>
             </div>
@@ -77,7 +77,7 @@ function openModal(type, taskId = null) {
         const allowUnlinked = Boolean(transaction && !transaction.accountId && transaction.type !== 'transfer');
         body.innerHTML = `
             <div>
-                <label class="text-xs text-gray-400 font-semibold">Tipo de movimentação</label>
+                <label class="text-xs text-gray-400 font-semibold">Tipo de movimentação *</label>
                 <select id="finance-transaction-type" name="type" required onchange="updateFinanceTransactionFormFields(); updateFinanceTransactionCategories()" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
                     <option value="income" ${transactionType === 'income' ? 'selected' : ''}>Receita</option>
                     <option value="expense" ${transactionType === 'expense' ? 'selected' : ''}>Despesa</option>
@@ -85,11 +85,11 @@ function openModal(type, taskId = null) {
                 </select>
             </div>
             <div>
-                <label id="finance-transaction-title-label" class="text-xs text-gray-400 font-semibold">Descrição ${transactionType === 'transfer' ? '(opcional)' : ''}</label>
+                <label id="finance-transaction-title-label" class="text-xs text-gray-400 font-semibold">Descrição ${transactionType === 'transfer' ? '(opcional)' : '*'}</label>
                 <input id="finance-transaction-title" type="text" name="title" maxlength="100" ${transactionType !== 'transfer' ? 'required' : ''} value="${escapeHtml(transaction?.title || '')}" placeholder="Ex.: Mercado, salário..." class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
             </div>
             <div>
-                <label class="text-xs text-gray-400 font-semibold">Valor (R$)</label>
+                <label class="text-xs text-gray-400 font-semibold">Valor (R$) *</label>
                 <input type="number" name="amount" min="0.01" step="0.01" required value="${transaction ? Number(transaction.amount).toFixed(2) : ''}" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
             </div>
             <div id="finance-transaction-category-field" ${transactionType === 'transfer' ? 'hidden' : ''}>
@@ -97,21 +97,21 @@ function openModal(type, taskId = null) {
                 <select id="finance-transaction-category" name="category" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">${categoryOptions}</select>
             </div>
             <div id="finance-single-account-field" ${transactionType === 'transfer' ? 'hidden' : ''}>
-                <label class="text-xs text-gray-400 font-semibold">Conta ${allowUnlinked ? '(opcional para registro antigo)' : ''}</label>
-                <select id="finance-transaction-account" name="accountId" ${transactionType !== 'transfer' && !allowUnlinked ? 'required' : ''} data-allow-unlinked="${allowUnlinked ? 'true' : 'false'}" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">${accountOptions(selectedAccountId)}</select>
+                <label id="finance-transaction-account-label" for="finance-transaction-account" class="text-xs text-gray-400 font-semibold">${allowUnlinked ? 'Conta (opcional apenas para preservar registro antigo)' : 'Conta *'}</label>
+                <select id="finance-transaction-account" name="accountId" ${transactionType !== 'transfer' && !allowUnlinked ? 'required' : ''} data-allow-unlinked-type="${allowUnlinked ? transaction.type : ''}" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">${accountOptions(selectedAccountId)}</select>
             </div>
             <div id="finance-transfer-accounts-field" class="space-y-3" ${transactionType === 'transfer' ? '' : 'hidden'}>
                 <div>
-                    <label class="text-xs text-gray-400 font-semibold">Conta de origem</label>
+                    <label class="text-xs text-gray-400 font-semibold">Conta de origem *</label>
                     <select id="finance-transaction-source" name="sourceAccountId" ${transactionType === 'transfer' ? 'required' : ''} class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">${accountOptions(selectedSourceId)}</select>
                 </div>
                 <div>
-                    <label class="text-xs text-gray-400 font-semibold">Conta de destino</label>
+                    <label class="text-xs text-gray-400 font-semibold">Conta de destino *</label>
                     <select id="finance-transaction-destination" name="destinationAccountId" ${transactionType === 'transfer' ? 'required' : ''} class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">${accountOptions(selectedDestinationId)}</select>
                 </div>
             </div>
             <div>
-                <label class="text-xs text-gray-400 font-semibold">Data da movimentação</label>
+                <label class="text-xs text-gray-400 font-semibold">Data da movimentação *</label>
                 <input type="date" name="date" value="${escapeHtml(transaction?.date || getLocalDateKey())}" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
             </div>
         `;
