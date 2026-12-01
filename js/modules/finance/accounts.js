@@ -81,7 +81,13 @@ function updateFinanceAccount(id, input) {
 
     const current = financeAccounts[index];
     const normalized = normalizeFinanceAccountInput(input);
-    const linkedTransactions = getFinanceTransactions().filter(transaction => transaction.accountId === current.id);
+    const linkedTransactions = getFinanceTransactions().filter(transaction =>
+        transaction.accountId === current.id ||
+        (transaction.type === 'transfer' && (
+            transaction.sourceAccountId === current.id || transaction.destinationAccountId === current.id ||
+            transaction.fromAccountId === current.id || transaction.toAccountId === current.id
+        ))
+    );
     const openingDataChanged = normalized.openingDate !== current.openingDate
         || normalized.openingBalanceCents !== current.openingBalanceCents;
 
