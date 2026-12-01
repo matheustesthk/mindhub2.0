@@ -4,6 +4,8 @@ let finChartInstance = null;
 function renderFinances() {
     const currentMonth = getLocalMonthKey();
     const monthFinances = state.finances.filter(f => String(f.date || '').slice(0, 7) === currentMonth);
+    // Somente receitas e despesas legadas participam dos totais.
+    // Tipos futuros/desconhecidos não são interpretados como despesa.
     const inc = monthFinances.filter(f => f.type === 'income').reduce((a, b) => a + Number(b.amount || 0), 0);
     const exp = monthFinances.filter(f => f.type === 'expense').reduce((a, b) => a + Number(b.amount || 0), 0);
     const bal = inc - exp;
@@ -17,19 +19,27 @@ function renderFinances() {
 
     state.finances.forEach(f => {
         const isInc = f.type === 'income';
+        const isExpense = f.type === 'expense';
+        const isLegacyType = isInc || isExpense;
+        const iconClass = isInc ? 'fa-arrow-down-left' : isExpense ? 'fa-arrow-up-right' : 'fa-circle-question';
+        const colorClass = isInc ? 'text-brand-400' : isExpense ? 'text-rose-400' : 'text-gray-400';
+        const iconBackground = isInc ? 'bg-brand-500/10' : isExpense ? 'bg-rose-500/10' : 'bg-gray-500/10';
+        const amountPrefix = isInc ? '+' : isExpense ? '-' : '';
+        const typeLabel = isLegacyType ? '' : ` • Tipo não classificado: ${escapeHtml(f.type || 'ausente')}`;
+
         listContainer.innerHTML += `
             <div class="py-3 flex items-center justify-between text-xs">
                 <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-lg ${isInc ? 'bg-brand-500/10 text-brand-400' : 'bg-rose-500/10 text-rose-400'} flex items-center justify-center">
-                        <i class="fa-solid ${isInc ? 'fa-arrow-down-left' : 'fa-arrow-up-right'}"></i>
+                    <div class="w-8 h-8 rounded-lg ${iconBackground} ${colorClass} flex items-center justify-center">
+                        <i class="fa-solid ${iconClass}"></i>
                     </div>
                     <div>
                         <p class="font-bold text-white">${escapeHtml(f.title)}</p>
-                        <p class="text-[10px] text-gray-400">${escapeHtml(f.category)} • ${escapeHtml(f.date)}</p>
+                        <p class="text-[10px] text-gray-400">${escapeHtml(f.category)} • ${escapeHtml(f.date)}${typeLabel}</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-3">
-                    <span class="font-bold ${isInc ? 'text-brand-400' : 'text-rose-400'}">${isInc ? '+' : '-'} R$ ${Number(f.amount || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    <span class="font-bold ${colorClass}">${amountPrefix} R$ ${Number(f.amount || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     <button onclick="deleteFinance('${f.id}')" class="text-gray-500 hover:text-rose-400"><i class="fa-solid fa-trash"></i></button>
                 </div>
             </div>
