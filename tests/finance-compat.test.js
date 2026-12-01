@@ -120,6 +120,7 @@ test('cálculos financeiros não reclassificam valores negativos nem tipos futur
     const context = {
         state: { finances: records },
         getLocalMonthKey: () => '2026-12',
+        financeFormatCurrency: value => 'R$ ' + Number(value).toFixed(2),
         document: { getElementById: () => ({ textContent: '', innerHTML: '' }) },
         escapeHtml: value => String(value ?? ''),
         Chart: undefined,
@@ -155,6 +156,7 @@ test('cartões totalizam o histórico inteiro, mesmo com transações de outros 
             ]
         },
         getLocalMonthKey: () => '2026-12',
+        financeFormatCurrency: value => 'R$ ' + Number(value).toFixed(2),
         document: { getElementById: id => elements[id] || null },
         escapeHtml: value => String(value ?? ''),
         Chart: undefined,
@@ -187,6 +189,7 @@ test('renderFinances exibe registros transfer e desconhecidos sem erro e sem tra
             ]
         },
         getLocalMonthKey: () => '2026-12',
+        financeFormatCurrency: value => 'R$ ' + Number(value).toFixed(2),
         document: { getElementById: id => elements[id] || null },
         escapeHtml: value => String(value ?? ''),
         Chart: undefined,
