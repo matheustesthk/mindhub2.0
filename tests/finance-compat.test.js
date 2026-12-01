@@ -172,7 +172,7 @@ test('cartões totalizam o histórico inteiro, mesmo com transações de outros 
     assert.equal(elements['fin-balance'].textContent, 'R$ 200,00');
 });
 
-test('renderFinances exibe registros transfer e desconhecidos sem erro e sem tratá-los como despesas', () => {
+test('renderFinances identifica transferências e tipos desconhecidos sem somá-los como receitas ou despesas', () => {
     const elements = {
         'fin-income': { textContent: '' },
         'fin-expense': { textContent: '' },
@@ -202,7 +202,8 @@ test('renderFinances exibe registros transfer e desconhecidos sem erro e sem tra
 
     assert.doesNotThrow(() => vm.runInContext('renderFinances()', context));
     assert.match(elements['finance-list'].innerHTML, /Transferência/);
-    assert.match(elements['finance-list'].innerHTML, /Tipo não classificado: transfer/);
+    assert.match(elements['finance-list'].innerHTML, /Transferência • Transferência/);
+    assert.doesNotMatch(elements['finance-list'].innerHTML, /Tipo não classificado: transfer/);
     assert.match(elements['finance-list'].innerHTML, /Tipo não classificado: adjustment/);
     assert.equal(elements['fin-income'].textContent, 'R$ 100,00');
     assert.equal(elements['fin-expense'].textContent, 'R$ 30,00');
