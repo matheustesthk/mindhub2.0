@@ -33,7 +33,7 @@ function openModal(type, taskId = null) {
                     </select>
                 </div>
                 <div>
-                    <label class="text-xs text-gray-400 font-semibold">Categoria *</label>
+                    <label class="text-xs text-gray-400 font-semibold">Categoria</label>
                     <input type="text" name="category" value="Geral" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
                 </div>
             </div>
@@ -93,8 +93,8 @@ function openModal(type, taskId = null) {
                 <input type="number" name="amount" min="0.01" step="0.01" required value="${transaction ? Number(transaction.amount).toFixed(2) : ''}" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
             </div>
             <div id="finance-transaction-category-field" ${transactionType === 'transfer' ? 'hidden' : ''}>
-                <label class="text-xs text-gray-400 font-semibold">Categoria</label>
-                <select id="finance-transaction-category" name="category" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">${categoryOptions}</select>
+                <label class="text-xs text-gray-400 font-semibold">Categoria *</label>
+                <select id="finance-transaction-category" name="category" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">${categoryOptions}</select>
             </div>
             <div id="finance-single-account-field" ${transactionType === 'transfer' ? 'hidden' : ''}>
                 <label id="finance-transaction-account-label" for="finance-transaction-account" class="text-xs text-gray-400 font-semibold">${allowUnlinked ? 'Conta (opcional apenas para preservar registro antigo)' : 'Conta *'}</label>
