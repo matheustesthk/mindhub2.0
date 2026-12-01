@@ -103,6 +103,17 @@ test('excluir transação restaura o saldo anterior e exige confirmação', () =
     assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('checking-a')", context), 100000);
 });
 
+test('excluir transferência restaura os saldos das duas contas', () => {
+    const { context } = createFinanceContext({ accounts: baseAccounts });
+    vm.runInContext("createFinanceTransaction({type:'transfer',amount:175,sourceAccountId:'checking-a',destinationAccountId:'checking-b',date:'2026-12-01'})", context);
+    const id = vm.runInContext('getFinanceTransactions()[0].id', context);
+    assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('checking-a')", context), 82500);
+    assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('checking-b')", context), 42500);
+    assert.equal(vm.runInContext("deleteFinanceTransaction('" + id + "')", context), true);
+    assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('checking-a')", context), 100000);
+    assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('checking-b')", context), 25000);
+});
+
 test('transações persistem e mantêm seus efeitos após recarregar o estado', () => {
     const first = createFinanceContext({ accounts: baseAccounts });
     vm.runInContext("createFinanceTransaction({type:'transfer',amount:50,sourceAccountId:'checking-a',destinationAccountId:'checking-b',date:'2026-12-01'})", first.context);
