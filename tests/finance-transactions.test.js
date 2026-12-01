@@ -169,6 +169,7 @@ test('rótulos e obrigatoriedade da conta acompanham o tipo e preservam exceçã
     const fields = {
         'finance-transaction-type': { value: 'expense' },
         'finance-transaction-category-field': { hidden: false },
+        'finance-transaction-category': { required: true },
         'finance-single-account-field': { hidden: false },
         'finance-transfer-accounts-field': { hidden: true },
         'finance-transaction-title': { required: true },
@@ -183,6 +184,7 @@ test('rótulos e obrigatoriedade da conta acompanham o tipo e preservam exceçã
     vm.runInContext(transactionsSource, context);
     vm.runInContext('updateFinanceTransactionFormFields()', context);
     assert.equal(fields['finance-transaction-account'].required, true);
+    assert.equal(fields['finance-transaction-category'].required, true);
     assert.equal(fields['finance-transaction-account-label'].textContent, 'Conta *');
     fields['finance-transaction-type'].value = 'income';
     vm.runInContext('updateFinanceTransactionFormFields()', context);
@@ -191,6 +193,7 @@ test('rótulos e obrigatoriedade da conta acompanham o tipo e preservam exceçã
     fields['finance-transaction-type'].value = 'transfer';
     vm.runInContext('updateFinanceTransactionFormFields()', context);
     assert.equal(fields['finance-single-account-field'].hidden, true);
+    assert.equal(fields['finance-transaction-category'].required, false);
     assert.equal(fields['finance-transfer-accounts-field'].hidden, false);
     assert.equal(fields['finance-transaction-source'].required, true);
     assert.equal(fields['finance-transaction-destination'].required, true);
