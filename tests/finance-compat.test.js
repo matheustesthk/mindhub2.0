@@ -138,6 +138,37 @@ test('cálculos financeiros não reclassificam valores negativos nem tipos futur
     assert.deepEqual(toPlain(totals), { income: 85, expenses: 35, balance: 50 });
 });
 
+test('cartões totalizam o histórico inteiro, mesmo com transações de outros meses', () => {
+    const elements = {
+        'fin-income': { textContent: '' },
+        'fin-expense': { textContent: '' },
+        'fin-balance': { textContent: '' },
+        'finance-list': { innerHTML: '' },
+        'finance-chart-main': null
+    };
+    const context = {
+        state: {
+            finances: [
+                { id: 'expense-old', title: 'Despesa antiga', amount: 1800, type: 'expense', category: 'Casa', date: '2026-10-15' },
+                { id: 'income-old', title: 'Receita antiga', amount: 1800, type: 'income', category: 'Trabalho', date: '2026-10-20' },
+                { id: 'income-recent', title: 'Receita recente', amount: 200, type: 'income', category: 'Extra', date: '2026-11-28' }
+            ]
+        },
+        getLocalMonthKey: () => '2026-12',
+        document: { getElementById: id => elements[id] || null },
+        escapeHtml: value => String(value ?? ''),
+        Chart: undefined,
+        Number, String, Object, Array, Math
+    };
+    vm.createContext(context);
+    vm.runInContext(financesSource, context, { filename: 'finances-all-time-totals.js' });
+
+    assert.doesNotThrow(() => vm.runInContext('renderFinances()', context));
+    assert.equal(elements['fin-income'].textContent, 'R$ 2.000,00');
+    assert.equal(elements['fin-expense'].textContent, 'R$ 1.800,00');
+    assert.equal(elements['fin-balance'].textContent, 'R$ 200,00');
+});
+
 test('renderFinances exibe registros transfer e desconhecidos sem erro e sem tratá-los como despesas', () => {
     const elements = {
         'fin-income': { textContent: '' },
