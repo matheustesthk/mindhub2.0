@@ -4,10 +4,11 @@ let finChartInstance = null;
 function renderFinances() {
     const currentMonth = getLocalMonthKey();
     const monthFinances = state.finances.filter(f => String(f.date || '').slice(0, 7) === currentMonth);
+    // Os cartões representam o acumulado de todo o histórico financeiro.
+    // O recorte mensal permanece reservado aos gráficos e análises por período.
     // Somente receitas e despesas legadas participam dos totais.
-    // Tipos futuros/desconhecidos não são interpretados como despesa.
-    const inc = monthFinances.filter(f => f.type === 'income').reduce((a, b) => a + Number(b.amount || 0), 0);
-    const exp = monthFinances.filter(f => f.type === 'expense').reduce((a, b) => a + Number(b.amount || 0), 0);
+    const inc = state.finances.filter(f => f.type === 'income').reduce((a, b) => a + Number(b.amount || 0), 0);
+    const exp = state.finances.filter(f => f.type === 'expense').reduce((a, b) => a + Number(b.amount || 0), 0);
     const bal = inc - exp;
 
     document.getElementById('fin-income').textContent = `R$ ${inc.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
