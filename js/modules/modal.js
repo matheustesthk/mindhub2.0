@@ -68,7 +68,9 @@ function openModal(type, taskId = null) {
         const accountOptions = selected => '<option value="">Selecione uma conta</option>' +
             accounts.map(account => '<option value="' + escapeHtml(account.id) + '" ' +
                 (account.id === selected ? 'selected' : '') + '>' + escapeHtml(account.name) + '</option>').join('');
-        const categoryOptions = getFinanceCategories(transactionType).map(category =>
+        const transactionCategories = [...getFinanceCategories(transactionType)];
+        if (transaction?.category && !transactionCategories.includes(transaction.category)) transactionCategories.push(transaction.category);
+        const categoryOptions = transactionCategories.map(category =>
             '<option value="' + escapeHtml(category) + '" ' +
             (category === (transaction?.category || 'Outros') ? 'selected' : '') + '>' +
             escapeHtml(category) + '</option>').join('');
@@ -76,7 +78,7 @@ function openModal(type, taskId = null) {
         body.innerHTML = `
             <div>
                 <label class="text-xs text-gray-400 font-semibold">Tipo de movimentação</label>
-                <select id="finance-transaction-type" name="type" required onchange="updateFinanceTransactionFormFields()" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
+                <select id="finance-transaction-type" name="type" required onchange="updateFinanceTransactionFormFields(); updateFinanceTransactionCategories()" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
                     <option value="income" ${transactionType === 'income' ? 'selected' : ''}>Receita</option>
                     <option value="expense" ${transactionType === 'expense' ? 'selected' : ''}>Despesa</option>
                     <option value="transfer" ${transactionType === 'transfer' ? 'selected' : ''}>Transferência</option>
