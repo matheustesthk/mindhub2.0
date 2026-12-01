@@ -91,11 +91,11 @@ function updateFinanceAccount(id, input) {
             return date && date < normalized.openingDate;
         }).length;
         const impact = excludedByNewDate
-            ? '\\n\\nA nova data deixará ' + excludedByNewDate + ' movimentação(ões) anterior(es) fora do saldo calculado desta conta.'
-            : '\\n\\nO saldo será recalculado com os novos dados iniciais.';
+            ? '\n\nA nova data deixará ' + excludedByNewDate + ' movimentação(ões) anterior(es) fora do saldo calculado desta conta.'
+            : '\n\nO saldo será recalculado com os novos dados iniciais.';
         const message = 'Você está alterando o saldo inicial ou sua data. ' +
             linkedTransactions.length + ' movimentação(ões) vinculada(s) serão mantidas no histórico.' +
-            impact + '\\n\\nDeseja confirmar a alteração?';
+            impact + '\n\nDeseja confirmar a alteração?';
         if (!confirm(message)) return null;
     }
 
