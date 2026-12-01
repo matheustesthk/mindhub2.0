@@ -46,10 +46,7 @@ test('ciclo completo loadState/saveState/loadState preserva tipos, valores e cam
         wishlist: [{ id: 'w-1', title: 'Desejo preservado', targetAmount: 10, savedAmount: 2, customWishField: 'wish-extra' }]
     };
 
-    const { persisted } = createStateContext(saved);
-    const originalFinanceRecords = toPlain(saved.finances);
-
-    // Executa o salvamento real do state.js; apenas o redesenho da interface é isolado.
+    const persisted = new Map([['mindhub_gui_data_v2', JSON.stringify(saved)]]);
     const context = {
         localStorage: {
             getItem: key => persisted.has(key) ? persisted.get(key) : null,
@@ -61,7 +58,12 @@ test('ciclo completo loadState/saveState/loadState preserva tipos, valores e cam
         refreshUI: () => {}
     };
     vm.createContext(context);
-    vm.runInContext(stateSource, context, { filename: 'state-save.js' });
+
+    // Primeiro carregamento e salvamento real usam a mesma instância de state.js.
+    vm.runInContext(stateSource, context, { filename: 'state-initial-load.js' });
+    const loadedBeforeSave = toPlain(vm.runInContext('state', context));
+    assert.deepEqual(loadedBeforeSave.finances, toPlain(saved.finances));
+    assert.equal(loadedBeforeSave.tasks[0].customTaskField, 'task-extra');
     vm.runInContext('saveState()', context);
     assert.equal(persisted.has('mindhub_gui_data_v2'), true);
 
