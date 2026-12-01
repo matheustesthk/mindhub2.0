@@ -22,6 +22,7 @@ function updateFinanceTransactionFormFields() {
     const titleField = document.getElementById('finance-transaction-title');
     const titleLabel = document.getElementById('finance-transaction-title-label');
     const singleAccount = document.getElementById('finance-transaction-account');
+    const singleAccountLabel = document.getElementById('finance-transaction-account-label');
     const source = document.getElementById('finance-transaction-source');
     const destination = document.getElementById('finance-transaction-destination');
 
@@ -30,7 +31,15 @@ function updateFinanceTransactionFormFields() {
     if (transferField) transferField.hidden = !isTransfer;
     if (titleField) titleField.required = !isTransfer;
     if (titleLabel) titleLabel.textContent = isTransfer ? 'Descrição (opcional)' : 'Descrição';
-    if (singleAccount) singleAccount.required = !isTransfer && singleAccount.dataset.allowUnlinked !== 'true';
+    const legacyUnlinkedAllowed = !isTransfer && singleAccount
+        && singleAccount.dataset.allowUnlinkedType === type
+        && !singleAccount.value;
+    if (singleAccount) singleAccount.required = !isTransfer && !legacyUnlinkedAllowed;
+    if (singleAccountLabel) {
+        singleAccountLabel.textContent = legacyUnlinkedAllowed
+            ? 'Conta (opcional apenas para preservar registro antigo)'
+            : 'Conta *';
+    }
     if (source) source.required = isTransfer;
     if (destination) destination.required = isTransfer;
 }
@@ -85,7 +94,7 @@ function normalizeFinanceTransactionInput(input, options = {}) {
 
     if (type === 'income' || type === 'expense') {
         const accountId = String(input?.accountId || '');
-        if (!accountId && options.allowUnlinked) return normalized;
+        if (!accountId && options.allowUnlinkedType === type) return normalized;
         const account = getFinanceAccountById(accountId);
         if (!account) throw new TypeError('Selecione uma conta válida para a movimentação.');
         if (date < account.openingDate) {
@@ -129,8 +138,12 @@ function createFinanceTransaction(input) {
 function updateFinanceTransaction(id, input) {
     const current = getFinanceTransactionById(id);
     if (!current) throw new Error('Transação não encontrada.');
-    const allowUnlinked = (current.type === 'income' || current.type === 'expense') && !current.accountId;
-    const normalized = normalizeFinanceTransactionInput(input, { allowUnlinked });
+    // Só preserva a ausência de conta ao editar um registro legado sem mudar seu tipo.
+    // Ao trocar receita por despesa (ou vice-versa), a conta passa a ser obrigatória.
+    const allowUnlinkedType = (current.type === 'income' || current.type === 'expense') && !current.accountId
+        ? current.type
+        : null;
+    const normalized = normalizeFinanceTransactionInput(input, { allowUnlinkedType });
     const updated = { ...current, ...normalized, id: current.id, updatedAt: new Date().toISOString() };
     delete updated.accountId;
     delete updated.sourceAccountId;
