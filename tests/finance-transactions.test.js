@@ -141,6 +141,18 @@ test('preserva transações antigas sem conta e não as associa automaticamente 
     assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('checking-a')", context), 100000);
 });
 
+test('alterar data do saldo inicial considera transferências vinculadas e preserva o histórico', () => {
+    const transfer = { id: 'transfer-linked', type: 'transfer', amount: 20, date: '2026-12-01', sourceAccountId: 'checking-a', destinationAccountId: 'checking-b' };
+    const { context } = createFinanceContext({ accounts: baseAccounts, transactions: [transfer] });
+    let message = '';
+    context.confirm = value => { message = value; return false; };
+    const result = vm.runInContext("updateFinanceAccount('checking-a',{name:'Conta A',type:'checking',openingBalance:'1000',openingDate:'2026-12-02',color:'#123456'})", context);
+    assert.equal(result, null);
+    assert.match(message, /1 movimentação/);
+    assert.equal(vm.runInContext('getFinanceTransactions().length', context), 1);
+    assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('checking-a')", context), 100000);
+});
+
 test('categorias iniciais são específicas para receitas e despesas e transferências têm categoria própria', () => {
     const { context } = createFinanceContext({ accounts: baseAccounts });
     assert.ok(vm.runInContext("getFinanceCategories('income').includes('Salário')", context));
