@@ -118,7 +118,14 @@ function calculateFinanceAccountBalanceCents(accountOrId, asOfDate = getLocalDat
 
     let balance = account.openingBalanceCents;
     getFinanceTransactions().forEach(transaction => {
-        if (transaction.accountId !== account.id) return;
+        const isTransfer = transaction.type === 'transfer';
+        const sourceId = transaction.sourceAccountId || transaction.fromAccountId;
+        const destinationId = transaction.destinationAccountId || transaction.toAccountId;
+        if (isTransfer) {
+            if (sourceId !== account.id && destinationId !== account.id) return;
+        } else if (transaction.accountId !== account.id) {
+            return;
+        }
         const date = financeNormalizeDate(transaction.date);
         if (!date || date < account.openingDate || date > cutoff) return;
         try {
