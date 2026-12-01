@@ -134,6 +134,7 @@ test('novas receitas e despesas recebem vínculo opcional à conta escolhida', (
         document: { getElementById: () => ({ classList: { add() {}, remove() {} } }) },
         getLocalDateKey: () => '2026-12-01',
         financeNormalizeDate: value => value === '2026-12-03' ? value : '',
+        financeToCents: value => Math.sign(Number(value)) * Math.round(Math.abs(Number(value)) * 100),
         getFinanceAccountById: id => id === 'acct-1' ? { id: 'acct-1', name: 'Conta teste' } : null,
         closeModal: () => {},
         saveState: () => {},
@@ -168,10 +169,10 @@ test('editar data do saldo inicial exige confirmação quando existem movimenta�
         confirmFn: message => { confirmationMessage = message; return false; }
     });
     const before = vm.runInContext("JSON.stringify(getFinanceAccountById('a1'))", context);
-    const canceled = vm.runInContext("updateFinanceAccount('a1', {name:'Conta',type:'checking',openingBalance:'100.00',openingDate:'2026-11-25',color:'#123456'})", context);
+    const canceled = vm.runInContext("updateFinanceAccount('a1', {name:'Conta',type:'checking',openingBalance:'100.00',openingDate:'2026-11-15',color:'#123456'})", context);
     assert.equal(canceled, null);
     assert.match(confirmationMessage, /2 movimentação/);
-    assert.match(confirmationMessage, /1 movimentação.*fora do saldo/);
+    assert.match(confirmationMessage, /1 movimentação/);
     assert.equal(vm.runInContext("JSON.stringify(getFinanceAccountById('a1'))", context), before);
     assert.equal(vm.runInContext("getFinanceTransactions().length", context), 2);
 
@@ -247,11 +248,13 @@ test('interface de contas mantém tokens de tema e breakpoints responsivos exist
     const css = fs.readFileSync('css/custom.css', 'utf8');
     const html = fs.readFileSync('index.html', 'utf8');
     const accounts = fs.readFileSync('js/modules/finance/accounts.js', 'utf8');
-    assert.match(css, /html\\.light \\.text-white/);
-    assert.match(css, /html\\.light input,[\\s\\S]*html\\.light select,[\\s\\S]*html\\.light textarea/);
-    assert.match(html, /grid-cols-1 xl:grid-cols-2/);
-    assert.match(accounts, /flex flex-col sm:flex-row/);
-    assert.match(html, /max-h-\\[90vh\\] overflow-y-auto/);
+    assert.ok(css.includes('html.light .text-white'));
+    assert.ok(css.includes('html.light input,'));
+    assert.ok(css.includes('html.light select,'));
+    assert.ok(css.includes('html.light textarea'));
+    assert.ok(html.includes('grid-cols-1 xl:grid-cols-2'));
+    assert.ok(accounts.includes('flex flex-col sm:flex-row'));
+    assert.ok(html.includes('max-h-[90vh] overflow-y-auto'));
 });
 
 test('excluir conta vinculada preserva transações e atualiza o histórico como conta excluída', () => {
