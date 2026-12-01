@@ -8,6 +8,7 @@ const storageSource = fs.readFileSync('js/modules/finance/finance-storage.js', '
 const accountsSource = fs.readFileSync('js/modules/finance/accounts.js', 'utf8');
 const transactionsSource = fs.readFileSync('js/modules/finance/transactions.js', 'utf8');
 const financesSource = fs.readFileSync('js/modules/finances.js', 'utf8');
+const modalSource = fs.readFileSync('js/modules/modal.js', 'utf8');
 
 function createFinanceContext({ accounts, transactions = [], today = '2026-12-01', confirmFn = () => true } = {}) {
     const persisted = new Map([
@@ -152,6 +153,59 @@ test('preserva transações antigas sem conta e não as associa automaticamente 
     assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('checking-a')", context), 100000);
 });
 
+test('editar transação legada sem conta só preserva a exceção enquanto o tipo não mudar', () => {
+    const legacy = [{ id: 'legacy-income', title: 'Receita antiga', amount: 40, type: 'income', date: '2026-12-01' }];
+    const { context } = createFinanceContext({ accounts: baseAccounts, transactions: legacy });
+    vm.runInContext("updateFinanceTransaction('legacy-income',{type:'income',title:'Receita antiga ajustada',amount:45,category:'Outros',date:'2026-12-01'})", context);
+    assert.equal(vm.runInContext('getFinanceTransactions().length', context), 1);
+    assert.equal(vm.runInContext("getFinanceTransactions()[0].accountId", context), undefined);
+    assert.throws(() => vm.runInContext("updateFinanceTransaction('legacy-income',{type:'expense',title:'Virou despesa',amount:45,category:'Outros',date:'2026-12-01'})", context), /Selecione uma conta válida/);
+    assert.equal(vm.runInContext("getFinanceTransactions()[0].type", context), 'income');
+    assert.equal(vm.runInContext('getFinanceTransactions().length', context), 1);
+});
+
+test('rótulos e obrigatoriedade da conta acompanham o tipo e preservam exceção legada limitada', () => {
+    const fields = {
+        'finance-transaction-type': { value: 'expense' },
+        'finance-transaction-category-field': { hidden: false },
+        'finance-single-account-field': { hidden: false },
+        'finance-transfer-accounts-field': { hidden: true },
+        'finance-transaction-title': { required: true },
+        'finance-transaction-title-label': { textContent: '' },
+        'finance-transaction-account': { required: false, value: '', dataset: { allowUnlinkedType: 'income' } },
+        'finance-transaction-account-label': { textContent: '' },
+        'finance-transaction-source': { required: false },
+        'finance-transaction-destination': { required: false }
+    };
+    const context = { document: { getElementById: id => fields[id] || null } };
+    vm.createContext(context);
+    vm.runInContext(transactionsSource, context);
+    vm.runInContext('updateFinanceTransactionFormFields()', context);
+    assert.equal(fields['finance-transaction-account'].required, true);
+    assert.equal(fields['finance-transaction-account-label'].textContent, 'Conta *');
+    fields['finance-transaction-type'].value = 'income';
+    vm.runInContext('updateFinanceTransactionFormFields()', context);
+    assert.equal(fields['finance-transaction-account'].required, false);
+    assert.match(fields['finance-transaction-account-label'].textContent, /opcional apenas para preservar registro antigo/);
+    fields['finance-transaction-type'].value = 'transfer';
+    vm.runInContext('updateFinanceTransactionFormFields()', context);
+    assert.equal(fields['finance-single-account-field'].hidden, true);
+    assert.equal(fields['finance-transfer-accounts-field'].hidden, false);
+    assert.equal(fields['finance-transaction-source'].required, true);
+    assert.equal(fields['finance-transaction-destination'].required, true);
+});
+
+test('saldos iniciais fornecidos permanecem intactos sem transações vinculadas', () => {
+    const accounts = [
+        { id: 'itau', name: 'Itaú', type: 'checking', openingBalanceCents: 274225, openingDate: '2026-12-01', color: '#123456' },
+        { id: 'caixa', name: 'Caixa', type: 'checking', openingBalanceCents: 25725, openingDate: '2026-12-01', color: '#123456' },
+        { id: 'rico', name: 'Rico', type: 'savings', openingBalanceCents: 50000, openingDate: '2026-12-01', color: '#123456' }
+    ];
+    const { context, persisted } = createFinanceContext({ accounts, transactions: [] });
+    assert.deepEqual(['itau', 'caixa', 'rico'].map(id => vm.runInContext("calculateFinanceAccountBalanceCents('" + id + "')", context)), [274225, 25725, 50000]);
+    assert.deepEqual(JSON.parse(persisted.get('mindhub_finance_accounts_v1')).map(a => a.openingBalanceCents), [274225, 25725, 50000]);
+});
+
 test('alterar data do saldo inicial considera transferências vinculadas e preserva o histórico', () => {
     const transfer = { id: 'transfer-linked', type: 'transfer', amount: 20, date: '2026-12-01', sourceAccountId: 'checking-a', destinationAccountId: 'checking-b' };
     const { context } = createFinanceContext({ accounts: baseAccounts, transactions: [transfer] });
@@ -213,6 +267,10 @@ test('interface de transações preserva temas, formulários e responsividade', 
     assert.ok(modal.includes('grid grid-cols-2'));
     assert.ok(modal.includes('bg-dark-bg border border-dark-border'));
     assert.ok(modal.includes('maxlength="100"'));
+    assert.ok(modal.includes('Conta *'));
+    assert.ok(modal.includes('Conta de origem *'));
+    assert.ok(modal.includes('Conta de destino *'));
+    assert.ok(modal.includes('data-allow-unlinked-type'));
     assert.ok(modal.includes('min="0.01" step="0.01"'));
     assert.ok(financesSource.includes('flex flex-col sm:flex-row'));
 });
