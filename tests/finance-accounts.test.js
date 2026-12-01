@@ -24,7 +24,7 @@ function createContext({ accounts = [], transactions = [], today = '2026-12-01' 
             static now() { return new Date(today + 'T12:00:00Z').getTime(); }
         },
         JSON, Math, Number, String, Boolean, Array, Object, TypeError, RangeError, Intl,
-        console, alert: () => {}, confirm: () => true,
+        console, alert: () => {}, confirm: () => true, getLocalDateKey: () => today,
         document: { getElementById: () => null },
         escapeHtml: value => String(value ?? ''),
         financeAccountsRenderCalls: 0
@@ -97,8 +97,8 @@ test('contas persistem em chave independente e não migram transações antigas'
 test('atualização do state preserva dados financeiros antigos e campos extras', () => {
     const legacy = {
         finances: [
-            { id: 'x', type: 'loan', amount: -42, date: '2026-10-01', metadata: { keep: true } },
-            { id: 'y', type: 'transfer', amount: 20, date: '2026-10-02', sourceAccountId: 'old-a' }
+            { id: 'x', title: 'Empréstimo legado', type: 'loan', amount: -42, category: 'Outros', date: '2026-10-01', metadata: { keep: true } },
+            { id: 'y', title: 'Transferência legada', type: 'transfer', amount: 20, category: 'Contas', date: '2026-10-02', sourceAccountId: 'old-a' }
         ],
         tasks: [{ id: 't', title: 'Preservada', custom: 'ok' }]
     };
@@ -112,8 +112,8 @@ test('atualização do state preserva dados financeiros antigos e campos extras'
     vm.runInContext('saveState()', stateContext);
     const saved = JSON.parse(storage.get('mindhub_gui_data_v2'));
     assert.deepEqual(saved.finances, [
-        { id: 'x', type: 'loan', amount: -42, date: '2026-10-01', metadata: { keep: true } },
-        { id: 'y', type: 'transfer', amount: 20, date: '2026-10-02', sourceAccountId: 'old-a' }
+        { id: 'x', title: 'Empréstimo legado', type: 'loan', amount: -42, category: 'Outros', date: '2026-10-01', metadata: { keep: true } },
+        { id: 'y', title: 'Transferência legada', type: 'transfer', amount: 20, category: 'Contas', date: '2026-10-02', sourceAccountId: 'old-a' }
     ]);
     assert.equal(saved.tasks[0].custom, 'ok');
 });
