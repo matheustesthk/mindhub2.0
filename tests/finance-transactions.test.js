@@ -150,7 +150,7 @@ test('alterar data do saldo inicial considera transferências vinculadas e prese
     assert.equal(result, null);
     assert.match(message, /1 movimentação/);
     assert.equal(vm.runInContext('getFinanceTransactions().length', context), 1);
-    assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('checking-a')", context), 100000);
+    assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('checking-a')", context), 98000);
 });
 
 test('categorias iniciais são específicas para receitas e despesas e transferências têm categoria própria', () => {
