@@ -67,8 +67,9 @@ function loadState() {
             ...item,
             id: String(item.id ?? Date.now()),
             title: String(item.title ?? ''),
-            amount: Number.isFinite(Number(item.amount)) ? Math.max(0, Number(item.amount)) : 0,
-            type: item.type === 'income' ? 'income' : 'expense',
+            amount: Number.isFinite(Number(item.amount)) ? Number(item.amount) : 0,
+            // Preserva tipos futuros/desconhecidos; a interface legada só totaliza income/expense.
+            type: typeof item.type === 'string' ? item.type : '',
             category: String(item.category || 'Outros'),
             date: /^\d{4}-\d{2}-\d{2}$/.test(item.date || '') ? item.date : ''
         }));
