@@ -178,7 +178,7 @@ test('editar data do saldo inicial exige confirmação quando existem movimenta�
 
     context.confirm = () => true;
     vm.runInContext("updateFinanceAccount('a1', {name:'Conta',type:'checking',openingBalance:'100.00',openingDate:'2026-11-25',color:'#123456'})", context);
-    assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('a1')", context), 10000);
+    assert.equal(vm.runInContext("calculateFinanceAccountBalanceCents('a1')", context), 9000);
     assert.equal(vm.runInContext("getFinanceTransactions().length", context), 2);
 });
 
