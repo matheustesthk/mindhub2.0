@@ -30,7 +30,7 @@ function updateFinanceTransactionFormFields() {
     if (singleField) singleField.hidden = isTransfer;
     if (transferField) transferField.hidden = !isTransfer;
     if (titleField) titleField.required = !isTransfer;
-    if (titleLabel) titleLabel.textContent = isTransfer ? 'Descrição (opcional)' : 'Descrição';
+    if (titleLabel) titleLabel.textContent = isTransfer ? 'Descrição (opcional)' : 'Descrição *';
     const legacyUnlinkedAllowed = !isTransfer && singleAccount
         && singleAccount.dataset.allowUnlinkedType === type
         && !singleAccount.value;
