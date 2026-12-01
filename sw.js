@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mindhub-shell-v8';
+const CACHE_NAME = 'mindhub-shell-v9';
 const APP_SHELL = [
   './',
   './index.html',
@@ -11,6 +11,9 @@ const APP_SHELL = [
   './js/modules/navigation.js',
   './js/modules/dashboard.js',
   './js/modules/tasks.js',
+  './js/modules/finance/finance-utils.js',
+  './js/modules/finance/finance-storage.js',
+  './js/modules/finance/index.js',
   './js/modules/finances.js',
   './js/modules/habits.js',
   './js/modules/notes.js',
