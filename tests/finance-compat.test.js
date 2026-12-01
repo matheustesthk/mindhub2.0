@@ -62,6 +62,7 @@ test('ciclo completo loadState/saveState/loadState preserva tipos, valores e cam
     // Primeiro carregamento e salvamento real usam a mesma instância de state.js.
     vm.runInContext(stateSource, context, { filename: 'state-initial-load.js' });
     const loadedBeforeSave = toPlain(vm.runInContext('state', context));
+    const originalFinanceRecords = toPlain(loadedBeforeSave.finances);
     assert.deepEqual(loadedBeforeSave.finances, toPlain(saved.finances));
     assert.equal(loadedBeforeSave.tasks[0].customTaskField, 'task-extra');
     vm.runInContext('saveState()', context);
