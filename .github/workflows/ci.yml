@@ -81,6 +81,6 @@ jobs:
               assert f'./{path}' in shell_paths, f'Arquivo financeiro ausente no APP_SHELL: {path}'
 
           cache_match = re.search(r"CACHE_NAME\s*=\s*['\"]([^'\"]+)['\"]", sw)
-          assert cache_match and cache_match.group(1) == 'mindhub-shell-v11', 'Versão de cache não atualizada para v10'
+          assert cache_match and cache_match.group(1) == 'mindhub-shell-v11', 'Versão de cache não atualizada para v11'
           print(f'OK: {len(scripts)} scripts e {len(shell_paths)} recursos do app shell verificados.')
           PY

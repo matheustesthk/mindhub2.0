@@ -141,7 +141,8 @@ test('novas receitas e despesas recebem vínculo opcional à conta escolhida', (
         Date, JSON, Math, Number, String, Boolean, Array, Object, console
     };
     vm.createContext(context);
-    vm.runInContext(modalSource, context, { filename: 'modal.js' });    vm.runInContext("currentModalType = 'finance'", context);
+    vm.runInContext(modalSource, context, { filename: 'modal.js' });
+    vm.runInContext("currentModalType = 'finance'", context);
     vm.runInContext("handleModalSubmit({ preventDefault() {}, target: {} })", context);
     assert.equal(context.state.finances[0].accountId, 'acct-1');
     assert.equal(context.state.finances[0].date, '2026-12-03');
