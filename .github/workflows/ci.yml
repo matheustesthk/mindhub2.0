@@ -12,8 +12,8 @@ permissions:
   contents: read
 
 jobs:
-  javascript-syntax:
-    name: Verificar sintaxe JavaScript
+  javascript-and-finance-tests:
+    name: Sintaxe, testes financeiros e app shell
     runs-on: ubuntu-latest
     steps:
       - name: Baixar código
@@ -24,10 +24,10 @@ jobs:
         with:
           node-version: 22
 
-      - name: Verificar arquivos JavaScript
+      - name: Verificar sintaxe JavaScript
         run: |
           set -e
-          find js -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+          find js tests -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
           node --check sw.js
           python - <<'PY'
           import pathlib, re
@@ -39,3 +39,47 @@ jobs:
                   pathlib.Path(f'/tmp/garage-inline-{index}.js').write_text(script, encoding='utf-8')
           PY
           for file in /tmp/garage-inline-*.js; do node --check "$file"; done
+
+      - name: Executar testes dos utilitários financeiros
+        run: node --test tests/finance-utils.test.js
+
+      - name: Validar referências e ordem do app shell
+        run: |
+          python - <<'PY'
+          import pathlib, re
+          html = pathlib.Path('index.html').read_text(encoding='utf-8')
+          sw = pathlib.Path('sw.js').read_text(encoding='utf-8')
+
+          scripts = re.findall(r'<script\s+src=["\']([^"\']+)["\']', html)
+          for src in scripts:
+              if src.startswith(('https://', 'http://')):
+                  continue
+              assert pathlib.Path(src).is_file(), f'Script local ausente no index.html: {src}'
+
+          required_order = [
+              'js/state.js',
+              'js/modules/finance/finance-utils.js',
+              'js/modules/finance/finance-storage.js',
+              'js/modules/finance/index.js',
+              'js/modules/finances.js',
+              'js/app.js'
+          ]
+          positions = [html.index(f'src="{path}"') for path in required_order]
+          assert positions == sorted(positions), 'Ordem insegura dos scripts financeiros no index.html'
+
+          shell_match = re.search(r'const APP_SHELL = \[(.*?)\];', sw, re.S)
+          assert shell_match, 'APP_SHELL não encontrado no sw.js'
+          shell_paths = re.findall(r'["\']([^"\']+)["\']', shell_match.group(1))
+          for asset in shell_paths:
+              if asset in ('./', '.'):
+                  continue
+              local_path = pathlib.Path(asset.removeprefix('./'))
+              assert local_path.is_file(), f'Arquivo ausente no APP_SHELL: {asset}'
+
+          for path in required_order[1:4]:
+              assert f'./{path}' in shell_paths, f'Arquivo financeiro ausente no APP_SHELL: {path}'
+
+          cache_match = re.search(r"CACHE_NAME\s*=\s*['\"]([^'\"]+)['\"]", sw)
+          assert cache_match and cache_match.group(1) == 'mindhub-shell-v10', 'Versão de cache não atualizada para v10'
+          print(f'OK: {len(scripts)} scripts e {len(shell_paths)} recursos do app shell verificados.')
+          PY
