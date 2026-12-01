@@ -85,7 +85,7 @@ function openModal(type, taskId = null) {
                 </select>
             </div>
             <div>
-                <label class="text-xs text-gray-400 font-semibold">Descrição ${transactionType === 'transfer' ? '(opcional)' : ''}</label>
+                <label id="finance-transaction-title-label" class="text-xs text-gray-400 font-semibold">Descrição ${transactionType === 'transfer' ? '(opcional)' : ''}</label>
                 <input id="finance-transaction-title" type="text" name="title" maxlength="100" ${transactionType !== 'transfer' ? 'required' : ''} value="${escapeHtml(transaction?.title || '')}" placeholder="Ex.: Mercado, salário..." class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
             </div>
             <div>
