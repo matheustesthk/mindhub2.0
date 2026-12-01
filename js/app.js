@@ -13,5 +13,6 @@ function refreshUI() {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+    initializeFinanceModule();
     refreshUI();
 });
