@@ -121,11 +121,19 @@ function calculateFinanceAccountBalanceCents(accountOrId, asOfDate = getLocalDat
         if (transaction.accountId !== account.id) return;
         const date = financeNormalizeDate(transaction.date);
         if (!date || date < account.openingDate || date > cutoff) return;
-        if (transaction.type !== 'income' && transaction.type !== 'expense') return;
         try {
             const cents = financeToCents(transaction.amount);
             if (cents <= 0) return;
-            balance += transaction.type === 'income' ? cents : -cents;
+            if (transaction.type === 'income' && transaction.accountId === account.id) {
+                balance += cents;
+            } else if (transaction.type === 'expense' && transaction.accountId === account.id) {
+                balance -= cents;
+            } else if (transaction.type === 'transfer') {
+                const sourceId = transaction.sourceAccountId || transaction.fromAccountId;
+                const destinationId = transaction.destinationAccountId || transaction.toAccountId;
+                if (sourceId === account.id) balance -= cents;
+                if (destinationId === account.id) balance += cents;
+            }
         } catch (_) {
             // Registros inválidos não alteram o saldo calculado.
         }
