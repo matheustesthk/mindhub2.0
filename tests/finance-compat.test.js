@@ -191,6 +191,7 @@ test('renderFinances exibe registros transfer e desconhecidos sem erro e sem tra
         },
         getLocalMonthKey: () => '2026-12',
         financeFormatCurrency: value => 'R$ ' + Number(value).toFixed(2),
+        getFinanceAccountById: () => null,
         document: { getElementById: id => elements[id] || null },
         escapeHtml: value => String(value ?? ''),
         Chart: undefined,
