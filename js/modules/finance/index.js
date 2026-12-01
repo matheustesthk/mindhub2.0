@@ -1,10 +1,14 @@
 // js/modules/finance/index.js
 // Ponto de entrada da nova arquitetura financeira.
-// A interface legada continua ativa durante a fase de preparação.
+// Chamado uma única vez pelo ciclo principal da aplicação.
+let financeModuleInitialized = false;
+
 function initializeFinanceModule() {
-    if (!Array.isArray(state.finances)) {
-        console.warn('state.finances não está disponível; mantendo coleção vazia em memória.');
-        state.finances = [];
-    }
+    if (financeModuleInitialized) return getFinanceTransactions();
+
+    // state.js carrega antes deste módulo. Não substituímos uma coleção válida.
+    if (!Array.isArray(state.finances)) state.finances = [];
+
+    financeModuleInitialized = true;
     return getFinanceTransactions();
 }
