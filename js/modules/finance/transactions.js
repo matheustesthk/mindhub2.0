@@ -31,7 +31,6 @@ function updateFinanceTransactionFormFields() {
     if (singleAccount) singleAccount.required = !isTransfer && singleAccount.dataset.allowUnlinked !== 'true';
     if (source) source.required = isTransfer;
     if (destination) destination.required = isTransfer;
-    updateFinanceTransactionCategories();
 }
 
 function updateFinanceTransactionCategories() {
