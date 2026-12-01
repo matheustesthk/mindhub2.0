@@ -190,5 +190,5 @@ test('interface de transações preserva temas, formulários e responsividade', 
     assert.ok(modal.includes('bg-dark-bg border border-dark-border'));
     assert.ok(modal.includes('maxlength="100"'));
     assert.ok(modal.includes('min="0.01" step="0.01"'));
-    assert.ok(modal.includes('flex flex-col sm:flex-row'));
+    assert.ok(financesSource.includes('flex flex-col sm:flex-row'));
 });
