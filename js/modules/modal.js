@@ -63,8 +63,8 @@ function openModal(type, taskId = null) {
         const transactionType = transaction?.type || 'expense';
         const accounts = getFinanceAccounts();
         const selectedAccountId = transaction?.accountId || '';
-        const selectedSourceId = transaction?.sourceAccountId || '';
-        const selectedDestinationId = transaction?.destinationAccountId || '';
+        const selectedSourceId = transaction?.sourceAccountId || transaction?.fromAccountId || '';
+        const selectedDestinationId = transaction?.destinationAccountId || transaction?.toAccountId || '';
         const accountOptions = selected => '<option value="">Selecione uma conta</option>' +
             accounts.map(account => '<option value="' + escapeHtml(account.id) + '" ' +
                 (account.id === selected ? 'selected' : '') + '>' + escapeHtml(account.name) + '</option>').join('');
