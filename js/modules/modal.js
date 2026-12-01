@@ -62,7 +62,7 @@ function openModal(type, taskId = null) {
             <div class="grid grid-cols-2 gap-2">
                 <div>
                     <label class="text-xs text-gray-400 font-semibold">Valor (R$)</label>
-                    <input type="number" step="0.01" name="amount" min="0.01" step="0.01" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
+                    <input type="number" name="amount" min="0.01" step="0.01" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
                 </div>
                 <div>
                     <label class="text-xs text-gray-400 font-semibold">Tipo</label>

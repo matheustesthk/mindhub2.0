@@ -226,12 +226,13 @@ test('histórico identifica claramente a conta excluída sem alterar a transaç�
         { id: 'orphan', title: 'Compra antiga', category: 'Casa', date: '2026-11-10', type: 'expense', amount: 15, accountId: 'deleted-account-id' }
     ];
     const list = { innerHTML: '' };
+    const cards = { 'fin-income': {}, 'fin-expense': {}, 'fin-balance': {} };
     const context = {
         state: { finances: transactions },
         getLocalMonthKey: () => '2026-12',
         getFinanceAccountById: () => null,
         escapeHtml: value => String(value ?? ''),
-        document: { getElementById: id => id === 'finance-list' ? list : null },
+        document: { getElementById: id => id === 'finance-list' ? list : (cards[id] || null) },
         Chart: undefined,
         Date, JSON, Math, Number, String, Boolean, Array, Object, Intl, console
     };
@@ -251,4 +252,34 @@ test('interface de contas mantém tokens de tema e breakpoints responsivos exist
     assert.match(html, /grid-cols-1 xl:grid-cols-2/);
     assert.match(accounts, /flex flex-col sm:flex-row/);
     assert.match(html, /max-h-\\[90vh\\] overflow-y-auto/);
+});
+
+test('excluir conta vinculada preserva transações e atualiza o histórico como conta excluída', () => {
+    const accounts = [{ id: 'a1', name: 'Conta removida', type: 'checking', openingBalanceCents: 5000, openingDate: '2026-11-01', color: '#123456' }];
+    const transactions = [{ id: 'tx', title: 'Compra', category: 'Casa', date: '2026-11-10', type: 'expense', amount: 15, accountId: 'a1' }];
+    const list = { innerHTML: '' };
+    const cards = { 'fin-income': {}, 'fin-expense': {}, 'fin-balance': {} };
+    const values = new Map([
+        ['mindhub_finance_accounts_v1', JSON.stringify(accounts)],
+        ['mindhub_gui_data_v2', JSON.stringify({ finances: transactions })]
+    ]);
+    const context = {
+        localStorage: { getItem: key => values.get(key) || null, setItem: (key, value) => values.set(key, String(value)) },
+        state: { finances: transactions },
+        Date, JSON, Math, Number, String, Boolean, Array, Object, TypeError, RangeError, Intl,
+        console, alert: () => {}, confirm: () => true, getLocalDateKey: () => '2026-12-01',
+        getLocalMonthKey: () => '2026-12',
+        document: { getElementById: id => id === 'finance-list' ? list : (cards[id] || null) },
+        escapeHtml: value => String(value ?? '')
+    };
+    vm.createContext(context);
+    vm.runInContext(utilsSource, context);
+    vm.runInContext(storageSource, context);
+    vm.runInContext(accountsSource, context);
+    vm.runInContext(fs.readFileSync('js/modules/finances.js', 'utf8'), context);
+    vm.runInContext("deleteFinanceAccount('a1')", context);
+    assert.equal(vm.runInContext("getFinanceAccountById('a1')", context), null);
+    assert.equal(JSON.parse(values.get('mindhub_gui_data_v2')).finances[0].accountId, 'a1');
+    assert.equal(vm.runInContext('getFinanceTransactions().length', context), 1);
+    assert.match(list.innerHTML, /Conta excluída/);
 });
