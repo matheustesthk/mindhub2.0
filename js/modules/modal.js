@@ -1,10 +1,12 @@
 // js/modules/modal.js
 let currentModalType = null;
 let currentEditingTaskId = null;
+let currentEditingFinanceAccountId = null;
 
 function openModal(type, taskId = null) {
     currentModalType = type;
     currentEditingTaskId = type === 'edit-task' ? String(taskId || '') : null;
+    currentEditingFinanceAccountId = type === 'edit-account' ? String(taskId || '') : null;
     const modal = document.getElementById('app-modal');
     const title = document.getElementById('modal-title');
     const body = document.getElementById('modal-body');
@@ -60,7 +62,7 @@ function openModal(type, taskId = null) {
             <div class="grid grid-cols-2 gap-2">
                 <div>
                     <label class="text-xs text-gray-400 font-semibold">Valor (R$)</label>
-                    <input type="number" step="0.01" name="amount" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
+                    <input type="number" name="amount" min="0.01" step="0.01" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
                 </div>
                 <div>
                     <label class="text-xs text-gray-400 font-semibold">Tipo</label>
@@ -73,6 +75,52 @@ function openModal(type, taskId = null) {
             <div>
                 <label class="text-xs text-gray-400 font-semibold">Categoria</label>
                 <input type="text" name="category" value="Outros" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
+            </div>
+            <div>
+                <label class="text-xs text-gray-400 font-semibold">Data da movimentação</label>
+                <input type="date" name="date" value="${getLocalDateKey()}" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
+            </div>
+            <div>
+                <label class="text-xs text-gray-400 font-semibold">Conta (opcional)</label>
+                <select name="accountId" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
+                    <option value="">Sem conta vinculada</option>
+                    ${getFinanceAccounts().map(account => `<option value="${escapeHtml(account.id)}">${escapeHtml(account.name)}</option>`).join('')}
+                </select>
+            </div>
+        `;
+    } else if (type === 'account' || type === 'edit-account') {
+        const account = type === 'edit-account' ? getFinanceAccountById(currentEditingFinanceAccountId) : null;
+        if (type === 'edit-account' && !account) { closeModal(); return; }
+        title.textContent = account ? 'Editar Conta' : 'Nova Conta';
+        const accountType = account?.type || 'wallet';
+        const openingBalance = account ? financeFromCents(account.openingBalanceCents).toFixed(2) : '0.00';
+        body.innerHTML = `
+            <div>
+                <label class="text-xs text-gray-400 font-semibold">Nome da conta</label>
+                <input type="text" name="name" maxlength="80" required value="${escapeHtml(account?.name || '')}" placeholder="Ex.: Nubank, Carteira..." class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
+            </div>
+            <div>
+                <label class="text-xs text-gray-400 font-semibold">Tipo</label>
+                <select name="type" required class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
+                    <option value="wallet" ${accountType === 'wallet' ? 'selected' : ''}>Carteira</option>
+                    <option value="checking" ${accountType === 'checking' ? 'selected' : ''}>Conta corrente</option>
+                    <option value="savings" ${accountType === 'savings' ? 'selected' : ''}>Conta poupança</option>
+                    <option value="other" ${accountType === 'other' ? 'selected' : ''}>Outra conta</option>
+                </select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="text-xs text-gray-400 font-semibold">Saldo inicial (R$)</label>
+                    <input type="number" name="openingBalance" step="0.01" required value="${openingBalance}" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
+                </div>
+                <div>
+                    <label class="text-xs text-gray-400 font-semibold">Data do saldo inicial</label>
+                    <input type="date" name="openingDate" required value="${escapeHtml(account?.openingDate || getLocalDateKey())}" class="w-full bg-dark-bg border border-dark-border rounded-lg p-2 text-xs text-white mt-1">
+                </div>
+            </div>
+            <div>
+                <label class="text-xs text-gray-400 font-semibold">Cor de identificação</label>
+                <input type="color" name="color" value="${escapeHtml(account?.color || '#6366f1')}" class="w-full h-10 bg-dark-bg border border-dark-border rounded-lg p-1 mt-1">
             </div>
         `;
     } else if (type === 'habit') {
@@ -168,6 +216,7 @@ function openModal(type, taskId = null) {
 function closeModal() {
     document.getElementById('app-modal').classList.add('hidden');
     currentEditingTaskId = null;
+    currentEditingFinanceAccountId = null;
 }
 
 function handleModalSubmit(e) {
@@ -192,14 +241,42 @@ function handleModalSubmit(e) {
         task.category = String(formData.get('category') || 'Geral').trim().slice(0, 60) || 'Geral';
         task.dueDate = formData.get('dueDate') || '';
     } else if (currentModalType === 'finance') {
-        state.finances.push({
+        const date = financeNormalizeDate(String(formData.get('date') || ''));
+        const amount = Number(formData.get('amount'));
+        const type = String(formData.get('type') || '');
+        const accountId = String(formData.get('accountId') || '');
+        if (!date || !Number.isFinite(amount) || amount <= 0 || financeToCents(amount) <= 0 || !['income', 'expense'].includes(type)) {
+            return alert('Informe uma data, um valor positivo e um tipo de transação válido.');
+        }
+        const transaction = {
             id: Date.now().toString(),
             title: formData.get('title'),
-            amount: parseFloat(formData.get('amount')),
-            type: formData.get('type'),
+            amount,
+            type,
             category: formData.get('category') || 'Outros',
-            date: getLocalDateKey()
-        });
+            date
+        };
+        if (accountId && getFinanceAccountById(accountId)) transaction.accountId = accountId;
+        state.finances.push(transaction);
+    } else if (currentModalType === 'account' || currentModalType === 'edit-account') {
+        try {
+            const accountInput = {
+                name: formData.get('name'),
+                type: formData.get('type'),
+                openingBalance: formData.get('openingBalance'),
+                openingDate: formData.get('openingDate'),
+                color: formData.get('color')
+            };
+            if (currentModalType === 'edit-account') {
+                const updatedAccount = updateFinanceAccount(currentEditingFinanceAccountId, accountInput);
+                if (!updatedAccount) return;
+            } else {
+                createFinanceAccount(accountInput);
+            }
+            if (!saveFinanceAccounts()) return;
+        } catch (error) {
+            return alert(error.message || 'Não foi possível salvar a conta.');
+        }
     } else if (currentModalType === 'habit') {
         state.habits.push({
             id: Date.now().toString(),

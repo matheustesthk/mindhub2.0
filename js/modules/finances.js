@@ -27,6 +27,10 @@ function renderFinances() {
         const iconBackground = isInc ? 'bg-brand-500/10' : isExpense ? 'bg-rose-500/10' : 'bg-gray-500/10';
         const amountPrefix = isInc ? '+' : isExpense ? '-' : '';
         const typeLabel = isLegacyType ? '' : ` • Tipo não classificado: ${escapeHtml(f.type || 'ausente')}`;
+        const linkedAccount = f.accountId ? getFinanceAccountById(f.accountId) : null;
+        const accountLabel = !f.accountId ? '' : linkedAccount
+            ? ` • Conta: ${escapeHtml(linkedAccount.name)}`
+            : ' • Conta excluída';
 
         listContainer.innerHTML += `
             <div class="py-3 flex items-center justify-between text-xs">
@@ -36,7 +40,7 @@ function renderFinances() {
                     </div>
                     <div>
                         <p class="font-bold text-white">${escapeHtml(f.title)}</p>
-                        <p class="text-[10px] text-gray-400">${escapeHtml(f.category)} • ${escapeHtml(f.date)}${typeLabel}</p>
+                        <p class="text-[10px] text-gray-400">${escapeHtml(f.category)} • ${escapeHtml(f.date)}${accountLabel}${typeLabel}</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-3">
