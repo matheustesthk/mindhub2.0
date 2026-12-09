@@ -54,7 +54,7 @@ test('patrimônio atual soma os saldos das contas sem contar transferência duas
         { type: 'transfer', amount: 100, date: '2026-12-05', sourceAccountId: 'cash', destinationAccountId: 'bank' },
         { type: 'expense', amount: 25, date: '2026-12-06', accountId: 'bank' }
     ] });
-    assert.equal(vm.runInContext("getFinancePatrimonyCents('2026-12-08')", context), 349950);
+    assert.equal(vm.runInContext("getFinancePatrimonyCents('2026-12-08')", context), 347450);
 });
 
 test('histórico mensal reconstrói saldos no fechamento e usa a data atual no mês em andamento', () => {
