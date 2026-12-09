@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const utilsSource = fs.readFileSync('js/modules/finance/finance-utils.js', 'utf8');
 const storageSource = fs.readFileSync('js/modules/finance/finance-storage.js', 'utf8');
 const accountsSource = fs.readFileSync('js/modules/finance/accounts.js', 'utf8');
+const transactionsSource = fs.readFileSync('js/modules/finance/transactions.js', 'utf8');
 const stateSource = fs.readFileSync('js/state.js', 'utf8');
 const modalSource = fs.readFileSync('js/modules/modal.js', 'utf8');
 
@@ -28,12 +29,14 @@ function createContext({ accounts = [], transactions = [], today = '2026-12-01',
         console, alert: () => {}, confirm: confirmFn, getLocalDateKey: () => today,
         document: { getElementById: () => null },
         escapeHtml: value => String(value ?? ''),
-        financeAccountsRenderCalls: 0
+        financeAccountsRenderCalls: 0,
+        saveState() { return true; }
     };
     vm.createContext(context);
     vm.runInContext(utilsSource, context);
     vm.runInContext(storageSource, context);
     vm.runInContext(accountsSource, context);
+    vm.runInContext(transactionsSource, context);
     return { context, values };
 }
 
@@ -119,42 +122,48 @@ test('atualização do state preserva dados financeiros antigos e campos extras'
     assert.equal(saved.tasks[0].custom, 'ok');
 });
 
-test('novas receitas e despesas recebem vínculo opcional à conta escolhida', () => {
-    const formValues = {
-        title: 'Movimentação nova',
-        amount: '19.90',
-        type: 'expense',
-        category: 'Casa',
-        date: '2026-12-03',
-        accountId: 'acct-1'
-    };
-    const context = {
-        state: { finances: [] },
-        FormData: class { get(name) { return formValues[name] ?? null; } },
-        document: { getElementById: () => ({ classList: { add() {}, remove() {} } }) },
-        getLocalDateKey: () => '2026-12-01',
-        financeNormalizeDate: value => value === '2026-12-03' ? value : '',
-        financeToCents: value => Math.sign(Number(value)) * Math.round(Math.abs(Number(value)) * 100),
-        getFinanceAccountById: id => id === 'acct-1' ? { id: 'acct-1', name: 'Conta teste' } : null,
-        closeModal: () => {},
-        saveState: () => {},
-        alert: message => { throw new Error(message); },
-        Date, JSON, Math, Number, String, Boolean, Array, Object, console
-    };
-    vm.createContext(context);
+test('novas receitas e despesas exigem conta válida e salvam o vínculo escolhido', () => {
+    const account = { id: 'acct-1', name: 'Conta teste', type: 'checking', openingBalanceCents: 0, openingDate: '2026-12-01', color: '#123456' };
+    const { context } = createContext({ accounts: [account] });
+    const formValues = { title: 'Movimentação nova', amount: '19.90', type: 'expense', category: 'Casa', date: '2026-12-03', accountId: 'acct-1' };
+    context.FormData = class { get(name) { return formValues[name] ?? null; } };
+    context.document = { getElementById: () => ({ classList: { add() {}, remove() {} } }) };
     vm.runInContext(modalSource, context, { filename: 'modal.js' });
-    vm.runInContext("currentModalType = 'finance'", context);
-    vm.runInContext("handleModalSubmit({ preventDefault() {}, target: {} })", context);
+    vm.runInContext("currentModalType = 'finance'; handleModalSubmit({ preventDefault() {}, target: {} })", context);
     assert.equal(context.state.finances[0].accountId, 'acct-1');
     assert.equal(context.state.finances[0].date, '2026-12-03');
     assert.equal(context.state.finances[0].amount, 19.9);
 
     formValues.type = 'income';
-    formValues.accountId = '';
-    vm.runInContext("currentModalType = 'finance'", context);
-    vm.runInContext("handleModalSubmit({ preventDefault() {}, target: {} })", context);
+    formValues.title = 'Receita';
+    vm.runInContext("currentModalType = 'finance'; handleModalSubmit({ preventDefault() {}, target: {} })", context);
     assert.equal(context.state.finances[1].type, 'income');
-    assert.equal(Object.hasOwn(context.state.finances[1], 'accountId'), false);
+    assert.equal(context.state.finances[1].accountId, 'acct-1');
+});
+
+test('formulário de transações rejeita valores negativos, zero e ausência de conta', () => {
+    const account = { id: 'acct-1', name: 'Conta teste', type: 'checking', openingBalanceCents: 0, openingDate: '2026-12-01', color: '#123456' };
+    const alerts = [];
+    const { context } = createContext({ accounts: [account] });
+    const formValues = { title: 'Movimentação', amount: '-1.00', type: 'expense', category: 'Casa', date: '2026-12-03', accountId: 'acct-1' };
+    context.alert = message => alerts.push(message);
+    context.FormData = class { get(name) { return formValues[name] ?? null; } };
+    context.document = { getElementById: () => ({ classList: { add() {}, remove() {} } }) };
+    vm.runInContext(modalSource, context, { filename: 'modal.js' });
+    for (const invalidAmount of ['-1.00', '0', '0.004']) {
+        formValues.amount = invalidAmount;
+        vm.runInContext("currentModalType = 'finance'; handleModalSubmit({ preventDefault() {}, target: {} })", context);
+    }
+    formValues.amount = '1.00';
+    formValues.accountId = '';
+    vm.runInContext("currentModalType = 'finance'; handleModalSubmit({ preventDefault() {}, target: {} })", context);
+    assert.equal(context.state.finances.length, 0);
+    assert.equal(alerts.length, 4);
+    formValues.amount = '0.01';
+    formValues.accountId = 'acct-1';
+    vm.runInContext("currentModalType = 'finance'; handleModalSubmit({ preventDefault() {}, target: {} })", context);
+    assert.equal(context.state.finances.length, 1);
+    assert.equal(context.state.finances[0].amount, 0.01);
 });
 
 test('editar data do saldo inicial exige confirmação quando existem movimentações vinculadas', () => {
@@ -193,22 +202,14 @@ test('alterar saldo inicial também exige confirmação e preserva movimentaçõ
     assert.equal(vm.runInContext("getFinanceTransactions().length", context), 1);
 });
 
-test('formulário rejeita valor negativo, zero e valor que arredonda para zero centavos', () => {
-    const formValues = { title: 'Movimentação', amount: '-1.00', type: 'expense', category: 'Casa', date: '2026-12-03', accountId: 'acct-1' };
+test('formulário rejeita valores inválidos e aceita o menor valor positivo', () => {
+    const account = { id: 'acct-1', name: 'Conta teste', type: 'checking', openingBalanceCents: 0, openingDate: '2026-12-01', color: '#123456' };
     const alerts = [];
-    const context = {
-        state: { finances: [] },
-        FormData: class { get(name) { return formValues[name] ?? null; } },
-        document: { getElementById: () => ({ classList: { add() {}, remove() {} } }) },
-        financeNormalizeDate: value => value === '2026-12-03' ? value : '',
-        financeToCents: value => Math.sign(Number(value)) * Math.round(Math.abs(Number(value)) * 100),
-        getFinanceAccountById: id => id === 'acct-1' ? { id: 'acct-1' } : null,
-        closeModal: () => {},
-        saveState: () => {},
-        alert: message => alerts.push(message),
-        Date, JSON, Math, Number, String, Boolean, Array, Object, console
-    };
-    vm.createContext(context);
+    const { context } = createContext({ accounts: [account] });
+    const formValues = { title: 'Movimentação', amount: '-1.00', type: 'expense', category: 'Casa', date: '2026-12-03', accountId: 'acct-1' };
+    context.alert = message => alerts.push(message);
+    context.FormData = class { get(name) { return formValues[name] ?? null; } };
+    context.document = { getElementById: () => ({ classList: { add() {}, remove() {} } }) };
     vm.runInContext(modalSource, context, { filename: 'modal.js' });
     for (const invalidAmount of ['-1.00', '0', '0.004']) {
         formValues.amount = invalidAmount;
@@ -231,6 +232,7 @@ test('histórico identifica claramente a conta excluída sem alterar a transaç�
     const context = {
         state: { finances: transactions },
         getLocalMonthKey: () => '2026-12',
+        financeFormatCurrency: value => 'R$ ' + Number(value).toFixed(2),
         getFinanceAccountById: () => null,
         escapeHtml: value => String(value ?? ''),
         document: { getElementById: id => id === 'finance-list' ? list : (cards[id] || null) },
@@ -272,6 +274,7 @@ test('excluir conta vinculada preserva transações e atualiza o histórico como
         Date, JSON, Math, Number, String, Boolean, Array, Object, TypeError, RangeError, Intl,
         console, alert: () => {}, confirm: () => true, getLocalDateKey: () => '2026-12-01',
         getLocalMonthKey: () => '2026-12',
+        financeFormatCurrency: value => 'R$ ' + Number(value).toFixed(2),
         document: { getElementById: id => id === 'finance-list' ? list : (cards[id] || null) },
         escapeHtml: value => String(value ?? '')
     };

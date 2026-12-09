@@ -81,7 +81,13 @@ function updateFinanceAccount(id, input) {
 
     const current = financeAccounts[index];
     const normalized = normalizeFinanceAccountInput(input);
-    const linkedTransactions = getFinanceTransactions().filter(transaction => transaction.accountId === current.id);
+    const linkedTransactions = getFinanceTransactions().filter(transaction =>
+        transaction.accountId === current.id ||
+        (transaction.type === 'transfer' && (
+            transaction.sourceAccountId === current.id || transaction.destinationAccountId === current.id ||
+            transaction.fromAccountId === current.id || transaction.toAccountId === current.id
+        ))
+    );
     const openingDataChanged = normalized.openingDate !== current.openingDate
         || normalized.openingBalanceCents !== current.openingBalanceCents;
 
@@ -118,14 +124,29 @@ function calculateFinanceAccountBalanceCents(accountOrId, asOfDate = getLocalDat
 
     let balance = account.openingBalanceCents;
     getFinanceTransactions().forEach(transaction => {
-        if (transaction.accountId !== account.id) return;
+        const isTransfer = transaction.type === 'transfer';
+        const sourceId = transaction.sourceAccountId || transaction.fromAccountId;
+        const destinationId = transaction.destinationAccountId || transaction.toAccountId;
+        if (isTransfer) {
+            if (sourceId !== account.id && destinationId !== account.id) return;
+        } else if (transaction.accountId !== account.id) {
+            return;
+        }
         const date = financeNormalizeDate(transaction.date);
         if (!date || date < account.openingDate || date > cutoff) return;
-        if (transaction.type !== 'income' && transaction.type !== 'expense') return;
         try {
             const cents = financeToCents(transaction.amount);
             if (cents <= 0) return;
-            balance += transaction.type === 'income' ? cents : -cents;
+            if (transaction.type === 'income' && transaction.accountId === account.id) {
+                balance += cents;
+            } else if (transaction.type === 'expense' && transaction.accountId === account.id) {
+                balance -= cents;
+            } else if (transaction.type === 'transfer') {
+                const sourceId = transaction.sourceAccountId || transaction.fromAccountId;
+                const destinationId = transaction.destinationAccountId || transaction.toAccountId;
+                if (sourceId === account.id) balance -= cents;
+                if (destinationId === account.id) balance += cents;
+            }
         } catch (_) {
             // Registros inválidos não alteram o saldo calculado.
         }
