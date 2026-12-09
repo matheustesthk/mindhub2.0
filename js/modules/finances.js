@@ -49,9 +49,12 @@ function renderFinances() {
     const income = hasFinanceReports ? financeFromCents(summary.incomeCents) : summary.income;
     const expense = hasFinanceReports ? financeFromCents(summary.expenseCents) : summary.expense;
     const balance = hasFinanceReports ? financeFromCents(summary.balanceCents) : income - expense;
-    document.getElementById('fin-income').textContent = financeFormatCurrency(income);
-    document.getElementById('fin-expense').textContent = financeFormatCurrency(expense);
-    document.getElementById('fin-balance').textContent = financeFormatCurrency(balance);
+    const formatSummaryCurrency = value => hasFinanceReports
+        ? financeFormatCurrency(value)
+        : 'R$ ' + Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById('fin-income').textContent = formatSummaryCurrency(income);
+    document.getElementById('fin-expense').textContent = formatSummaryCurrency(expense);
+    document.getElementById('fin-balance').textContent = formatSummaryCurrency(balance);
 
     const monthLabel = document.getElementById('finance-summary-month');
     if (monthLabel && hasFinanceReports) monthLabel.textContent = financeMonthLabel(selectedMonth);
