@@ -1,7 +1,6 @@
 // js/modules/finance/reports.js
-// Relatórios calculados a partir das contas e transações existentes.
-// Nenhum fechamento é gravado: os saldos históricos são reconstruídos por data,
-// evitando duplicidade, alterações retroativas e novas chaves de armazenamento.
+// Relatórios e fechamentos patrimoniais mensais, sem alterar as transações existentes.
+const FINANCE_PATRIMONY_HISTORY_KEY = 'mindhub_finance_patrimony_history_v1';
 
 function getFinanceMonthSummary(monthKey) {
     if (!/^\d{4}-\d{2}$/.test(String(monthKey || ''))) {
@@ -23,12 +22,7 @@ function getFinanceMonthSummary(monthKey) {
         }
     });
 
-    return {
-        month: monthKey,
-        incomeCents,
-        expenseCents,
-        balanceCents: incomeCents - expenseCents
-    };
+    return { month: monthKey, incomeCents, expenseCents, balanceCents: incomeCents - expenseCents };
 }
 
 function getFinancePatrimonyCents(asOfDate = getLocalDateKey()) {
@@ -43,39 +37,87 @@ function financeMonthEndDate(monthKey) {
     if (!/^\d{4}-\d{2}$/.test(String(monthKey || ''))) return '';
     const [year, month] = monthKey.split('-').map(Number);
     const lastDay = new Date(year, month, 0).getDate();
-    return year.toString().padStart(4, '0') + '-' +
-        month.toString().padStart(2, '0') + '-' + String(lastDay).padStart(2, '0');
+    return year.toString().padStart(4, '0') + '-' + month.toString().padStart(2, '0') + '-' + String(lastDay).padStart(2, '0');
+}
+
+function loadFinancePatrimonyClosings() {
+    try {
+        const raw = localStorage.getItem(FINANCE_PATRIMONY_HISTORY_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter(item =>
+            item && /^\d{4}-\d{2}$/.test(item.month) &&
+            financeNormalizeDate(item.asOfDate) &&
+            Number.isSafeInteger(item.patrimonyCents)
+        );
+    } catch (error) {
+        console.error('Não foi possível carregar o histórico patrimonial:', error);
+        return [];
+    }
+}
+
+function saveFinancePatrimonyClosings(closings) {
+    try {
+        localStorage.setItem(FINANCE_PATRIMONY_HISTORY_KEY, JSON.stringify(closings));
+        return true;
+    } catch (error) {
+        console.error('Não foi possível salvar os fechamentos patrimoniais:', error);
+        return false;
+    }
+}
+
+// Executado na inicialização. Se o usuário não abrir o MindHub no último dia,
+// o fechamento é registrado na próxima abertura, usando o último dia do mês encerrado.
+function ensureFinanceMonthlyClosings(referenceDate = getLocalDateKey()) {
+    const cutoff = financeNormalizeDate(referenceDate);
+    if (!cutoff) return loadFinancePatrimonyClosings();
+
+    const accountDates = getFinanceAccounts().map(account => financeNormalizeDate(account.openingDate)).filter(Boolean);
+    if (!accountDates.length) return loadFinancePatrimonyClosings();
+
+    const earliestMonth = accountDates.sort()[0].slice(0, 7);
+    const [startYear, startMonth] = earliestMonth.split('-').map(Number);
+    const [currentYear, currentMonth] = cutoff.slice(0, 7).split('-').map(Number);
+    const firstIndex = startYear * 12 + startMonth - 1;
+    const lastClosedIndex = currentYear * 12 + currentMonth - 2;
+    const closings = loadFinancePatrimonyClosings();
+    const knownMonths = new Set(closings.map(item => item.month));
+    let changed = false;
+
+    for (let index = firstIndex; index <= lastClosedIndex; index++) {
+        const year = Math.floor(index / 12);
+        const month = index % 12 + 1;
+        const monthKey = year.toString().padStart(4, '0') + '-' + String(month).padStart(2, '0');
+        if (knownMonths.has(monthKey)) continue;
+        const asOfDate = financeMonthEndDate(monthKey);
+        closings.push({
+            month: monthKey,
+            asOfDate,
+            patrimonyCents: getFinancePatrimonyCents(asOfDate),
+            generatedAt: new Date().toISOString()
+        });
+        knownMonths.add(monthKey);
+        changed = true;
+    }
+
+    if (changed) saveFinancePatrimonyClosings(closings);
+    return closings;
 }
 
 function getFinanceMonthlyPatrimonyHistory(referenceDate = getLocalDateKey()) {
     const cutoff = financeNormalizeDate(referenceDate);
     if (!cutoff) throw new TypeError('Informe uma data de referência válida.');
 
-    const accountDates = getFinanceAccounts()
-        .map(account => financeNormalizeDate(account.openingDate))
-        .filter(Boolean);
-    if (!accountDates.length) return [];
+    const closings = ensureFinanceMonthlyClosings(cutoff);
+    const closedMonths = closings.map(item => ({ ...item, isCurrentMonth: false }));
+    const currentMonth = cutoff.slice(0, 7);
+    const currentSnapshot = {
+        month: currentMonth,
+        asOfDate: cutoff,
+        patrimonyCents: getFinancePatrimonyCents(cutoff),
+        isCurrentMonth: true
+    };
 
-    const earliest = accountDates.sort()[0].slice(0, 7);
-    const [startYear, startMonth] = earliest.split('-').map(Number);
-    const [endYear, endMonth] = cutoff.slice(0, 7).split('-').map(Number);
-    const startIndex = startYear * 12 + startMonth - 1;
-    const endIndex = endYear * 12 + endMonth - 1;
-    const history = [];
-
-    for (let index = startIndex; index <= endIndex; index++) {
-        const year = Math.floor(index / 12);
-        const month = index % 12 + 1;
-        const monthKey = year.toString().padStart(4, '0') + '-' + String(month).padStart(2, '0');
-        const monthEnd = financeMonthEndDate(monthKey);
-        const asOfDate = monthEnd > cutoff ? cutoff : monthEnd;
-        history.push({
-            month: monthKey,
-            asOfDate,
-            patrimonyCents: getFinancePatrimonyCents(asOfDate),
-            isCurrentMonth: monthKey === cutoff.slice(0, 7)
-        });
-    }
-
-    return history.reverse();
+    return [currentSnapshot, ...closedMonths.filter(item => item.month < currentMonth)]
+        .sort((a, b) => b.month.localeCompare(a.month));
 }
