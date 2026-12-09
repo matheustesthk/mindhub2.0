@@ -78,3 +78,24 @@ test('não cria histórico patrimonial quando não existem contas', () => {
     const context = makeContext();
     assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext("getFinanceMonthlyPatrimonyHistory('2026-12-08')", context))), []);
 });
+
+test('salva automaticamente o fechamento de mês encerrado e não o duplica ao reabrir', () => {
+    const context = makeContext({ accounts: [
+        { id: 'cash', name: 'Caixa', type: 'wallet', openingBalanceCents: 10000, openingDate: '2026-12-01', color: '#123456' }
+    ], transactions: [
+        { id: 'income', type: 'income', amount: 100, date: '2026-12-15', accountId: 'cash' }
+    ], today: '2027-01-02' });
+
+    vm.runInContext('ensureFinanceMonthlyClosings()', context);
+    const first = JSON.parse(context.localStorage.getItem('mindhub_finance_patrimony_history_v1'));
+    assert.equal(first.length, 1);
+    assert.equal(first[0].month, '2026-12');
+    assert.equal(first[0].asOfDate, '2026-12-31');
+    assert.equal(first[0].patrimonyCents, 20000);
+
+    context.state.finances[0].amount = 250;
+    vm.runInContext('ensureFinanceMonthlyClosings()', context);
+    const second = JSON.parse(context.localStorage.getItem('mindhub_finance_patrimony_history_v1'));
+    assert.equal(second.length, 1);
+    assert.equal(second[0].patrimonyCents, 20000);
+});
