@@ -1,0 +1,133 @@
+name: Prévia visual do orçamento familiar
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - feature/financial-diagnosis-budget-clean
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  finance-budget-visual:
+    if: github.event_name != 'pull_request' || github.head_ref == 'feature/financial-diagnosis-budget-clean'
+    name: Teste visual do orçamento (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar Playwright
+        run: |
+          npm install --no-save playwright@1.52.0
+          npx playwright install --with-deps chromium
+
+      - name: Iniciar servidor local
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/mindhub-http.log 2>&1 &
+          echo $! >/tmp/mindhub-http.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/mindhub-http.log
+          exit 1
+
+      - name: Testar orçamento e capturar telas
+        run: |
+          mkdir -p artifacts/finance-budget
+          node <<'JS'
+          const { chromium } = require('playwright');
+          const assert = require('node:assert/strict');
+
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+            const page = await context.newPage();
+            const errors = [];
+            page.on('pageerror', error => errors.push(error.message));
+
+            await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 60000 });
+            await page.waitForFunction(() => typeof window.switchTab === 'function');
+            await page.click('#nav-finances');
+            await page.waitForSelector('#finance-budget-content .finance-budget-form');
+
+            const unrelatedBefore = await page.evaluate(() => Object.fromEntries(
+              Object.keys(localStorage).filter(key => key !== 'mindhub_finance_budget_v1')
+                .sort().map(key => [key, localStorage.getItem(key)])
+            ));
+
+            const form = type => page.locator(`.finance-budget-form[data-budget-type="${type}"]`);
+            await form('income').locator('[name="name"]').fill('TESTE VISUAL - Receita');
+            await form('income').locator('[name="amount"]').fill('3000,00');
+            await form('income').locator('button[type="submit"]').click();
+
+            await form('expenses').locator('[name="name"]').fill('TESTE VISUAL - Despesa');
+            await form('expenses').locator('[name="amount"]').fill('1250,00');
+            await form('expenses').locator('button[type="submit"]').click();
+
+            await form('debts').locator('[name="name"]').fill('TESTE VISUAL - Compromisso');
+            await form('debts').locator('[name="amount"]').fill('500,00');
+            await form('debts').locator('button[type="submit"]').click();
+
+            const budget = page.locator('#finance-budget-content');
+            await expectText(budget, 'R$ 3.000,00', 'Receita não totalizada');
+            await expectText(budget, 'R$ 1.250,00', 'Despesa não totalizada');
+            await expectText(budget, 'R$ 1.750,00', 'Saldo do orçamento incorreto');
+
+            const expenseRow = budget.locator('section').filter({ hasText: 'Despesas' })
+              .locator('li').filter({ hasText: 'TESTE VISUAL - Despesa' });
+            await expenseRow.locator('[data-edit-id]').click();
+            await form('expenses').locator('[name="amount"]').fill('1300,00');
+            await form('expenses').locator('button[type="submit"]').click();
+            await expectText(budget, 'R$ 1.700,00', 'Edição não atualizou o saldo');
+
+            const debtRow = budget.locator('section').filter({ hasText: 'Dívidas e compromissos' })
+              .locator('li').filter({ hasText: 'TESTE VISUAL - Compromisso' });
+            page.once('dialog', dialog => dialog.accept());
+            await debtRow.locator('[data-delete-id]').click();
+            await assertNoText(budget, 'TESTE VISUAL - Compromisso', 'Exclusão não funcionou');
+
+            const unrelatedAfter = await page.evaluate(() => Object.fromEntries(
+              Object.keys(localStorage).filter(key => key !== 'mindhub_finance_budget_v1')
+                .sort().map(key => [key, localStorage.getItem(key)])
+            ));
+            assert.deepEqual(unrelatedAfter, unrelatedBefore, 'O teste alterou chaves de armazenamento fora do orçamento');
+
+            await page.screenshot({ path: 'artifacts/finance-budget/orcamento-desktop.png', fullPage: true });
+            await page.setViewportSize({ width: 390, height: 844 });
+            await page.screenshot({ path: 'artifacts/finance-budget/orcamento-mobile.png', fullPage: true });
+
+            assert.deepEqual(errors, [], 'Erros JavaScript no navegador: ' + errors.join('; '));
+            console.log('OK: navegação, inclusão, cálculos, edição, exclusão, isolamento do armazenamento e capturas.');
+            await browser.close();
+          })().catch(error => { console.error(error); process.exit(1); });
+
+          async function expectText(locator, expected, message) {
+            const text = (await locator.innerText()).replace(/\u00a0/g, ' ');
+            assert.ok(text.includes(expected.replace(/\u00a0/g, ' ')), message + ': ' + text);
+          }
+          async function assertNoText(locator, unwanted, message) {
+            const text = await locator.innerText();
+            assert.ok(!text.includes(unwanted), message);
+          }
+          JS
+
+      - name: Enviar capturas de tela
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mindhub-orcamento-previa-visual
+          path: artifacts/finance-budget/
+          if-no-files-found: warn
+          retention-days: 7
