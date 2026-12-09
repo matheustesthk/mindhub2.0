@@ -10,6 +10,7 @@ function financeMonthLabel(monthKey) {
 function renderFinancePatrimonyHistory() {
     const container = document.getElementById('finance-patrimony-history');
     if (!container) return;
+    if (typeof getFinanceMonthlyPatrimonyHistory !== 'function') return;
     const history = getFinanceMonthlyPatrimonyHistory();
     if (!history.length) {
         container.innerHTML = '<p class="text-xs text-gray-400 py-3">Cadastre uma conta com saldo inicial para começar o histórico patrimonial.</p>';
@@ -36,17 +37,29 @@ function renderFinances() {
     const currentMonth = getLocalMonthKey();
     if (monthInput && !/^\d{4}-\d{2}$/.test(monthInput.value || '')) monthInput.value = currentMonth;
     const selectedMonth = monthInput?.value || currentMonth;
-    const summary = getFinanceMonthSummary(selectedMonth);
+    const hasFinanceReports = typeof getFinanceMonthSummary === 'function';
+    const summary = hasFinanceReports
+        ? getFinanceMonthSummary(selectedMonth)
+        : state.finances.reduce((totals, item) => {
+            if (item.type === 'income') totals.income += Number(item.amount || 0);
+            if (item.type === 'expense') totals.expense += Number(item.amount || 0);
+            return totals;
+        }, { income: 0, expense: 0 });
 
-    document.getElementById('fin-income').textContent = financeFormatCurrency(financeFromCents(summary.incomeCents));
-    document.getElementById('fin-expense').textContent = financeFormatCurrency(financeFromCents(summary.expenseCents));
-    document.getElementById('fin-balance').textContent = financeFormatCurrency(financeFromCents(summary.balanceCents));
+    const income = hasFinanceReports ? financeFromCents(summary.incomeCents) : summary.income;
+    const expense = hasFinanceReports ? financeFromCents(summary.expenseCents) : summary.expense;
+    const balance = hasFinanceReports ? financeFromCents(summary.balanceCents) : income - expense;
+    document.getElementById('fin-income').textContent = financeFormatCurrency(income);
+    document.getElementById('fin-expense').textContent = financeFormatCurrency(expense);
+    document.getElementById('fin-balance').textContent = financeFormatCurrency(balance);
 
     const monthLabel = document.getElementById('finance-summary-month');
-    if (monthLabel) monthLabel.textContent = financeMonthLabel(selectedMonth);
+    if (monthLabel && hasFinanceReports) monthLabel.textContent = financeMonthLabel(selectedMonth);
 
     const patrimonyElement = document.getElementById('fin-patrimony');
-    if (patrimonyElement) patrimonyElement.textContent = financeFormatCurrency(financeFromCents(getFinancePatrimonyCents()));
+    if (patrimonyElement && typeof getFinancePatrimonyCents === 'function') {
+        patrimonyElement.textContent = financeFormatCurrency(financeFromCents(getFinancePatrimonyCents()));
+    }
 
     const listContainer = document.getElementById('finance-list');
     const sortedTransactions = [...state.finances].sort((a, b) =>
