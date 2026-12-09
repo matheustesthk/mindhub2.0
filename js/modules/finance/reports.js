@@ -108,7 +108,11 @@ function getFinanceMonthlyPatrimonyHistory(referenceDate = getLocalDateKey()) {
     const cutoff = financeNormalizeDate(referenceDate);
     if (!cutoff) throw new TypeError('Informe uma data de referência válida.');
 
-    if (!getFinanceAccounts().length) return [];
+    if (!getFinanceAccounts().length) {
+        return loadFinancePatrimonyClosings()
+            .sort((a, b) => b.month.localeCompare(a.month))
+            .map(item => ({ ...item, isCurrentMonth: false }));
+    }
     const closings = ensureFinanceMonthlyClosings(cutoff);
     const closedMonths = closings.map(item => ({ ...item, isCurrentMonth: false }));
     const currentMonth = cutoff.slice(0, 7);
