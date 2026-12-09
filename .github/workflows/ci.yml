@@ -79,10 +79,10 @@ jobs:
               local_path = pathlib.Path(asset.removeprefix('./'))
               assert local_path.is_file(), f'Arquivo ausente no APP_SHELL: {asset}'
 
-          for path in required_order[1:5]:
+          for path in required_order[1:6]:
               assert f'./{path}' in shell_paths, f'Arquivo financeiro ausente no APP_SHELL: {path}'
 
           cache_match = re.search(r"CACHE_NAME\s*=\s*['\"]([^'\"]+)['\"]", sw)
-          assert cache_match and cache_match.group(1) == 'mindhub-shell-v14', 'Versão de cache não atualizada para v13'
+          assert cache_match and cache_match.group(1) == 'mindhub-shell-v14', 'Versão de cache não atualizada para v14'
           print(f'OK: {len(scripts)} scripts e {len(shell_paths)} recursos do app shell verificados.')
           PY
